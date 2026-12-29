@@ -1,0 +1,3 @@
+web/data/* linguist-generated -diff
+web/runtime/* linguist-vendored -diff
+web/assets/icons.svg linguist-vendored
