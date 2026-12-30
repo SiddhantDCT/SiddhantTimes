@@ -49,6 +49,10 @@ jobs:
           CHROMIUM_PATH="$(command -v google-chrome)" npm run e2e
       - name: Bundle the offline edition
         run: python research/package.py
+      - name: Verify unpacked extension in a fresh Chromium profile
+        run: |
+          npx playwright install --no-shell chromium
+          npm run extension
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: SiddhantTimes-offline

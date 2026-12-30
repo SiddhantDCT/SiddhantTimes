@@ -14,9 +14,10 @@ try {
     viewport: { width: 1440, height: 900 },
     reducedMotion: 'reduce',
   })
+  await p.addInitScript({ path: 'node_modules/axe-core/axe.min.js' })
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('response', (r) => {
-    if (!r.ok()) errors.push(r.status() + ' ' + r.url())
+    if (!r.ok() && r.status() !== 304) errors.push(r.status() + ' ' + r.url())
   })
   p.setDefaultTimeout(150000)
   await p.route('**/*', (r) => {
@@ -43,6 +44,19 @@ try {
       await p.setViewportSize({ width, height: 900 })
       await p.evaluate(() => document.fonts.ready.then(() => true))
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      if (width === 390) {
+        const violations = await p.evaluate(async () => {
+          const result = await window.axe.run(document, {
+            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] },
+          })
+          return result.violations.map(({ id, nodes }) => [id, nodes[0].target, nodes[0].failureSummary])
+        })
+        assert.deepEqual(
+          violations,
+          [],
+          label + ' accessibility violations: ' + JSON.stringify(violations),
+        )
+      }
       assert.ok(over <= 1, label + ' overflows by ' + over + ' at ' + width)
     }
   }
@@ -105,6 +119,11 @@ try {
   await p.locator('.switch').last().tap()
   assert.match(await p.locator('h1').innerText(), /Taj Mahal/)
   await fit('article')
+  await act('remove')
+  await ready('[data-act=backrun]')
+  await act('backrun')
+  await ready('.switches')
+  assert.match(await p.locator('h1').innerText(), /Taj Mahal/)
   await goto('#desk', '#verify')
   await p.locator('[data-act=mode][data-id="0"]').click()
   await act('settings')
