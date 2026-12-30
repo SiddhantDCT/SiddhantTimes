@@ -44,6 +44,11 @@ export async function json(name) {
   return cache.get(name)
 }
 export function sourceLink(p) {
+  if (p[4] === 'collection') {
+    const m = p[5]
+    if (m.type !== 'wiki' || !Number.isSafeInteger(m.revision) || m.revision <= 0) return ''
+    return `<a class="out" target="_blank" rel="noopener noreferrer" href="https://en.wikipedia.org/w/index.php?oldid=${m.revision}">View revision ${icon('external-link')}</a>`
+  }
   if (p[4] === 'private') return ''
   const wiki = typeof p[2] === 'number'
   const link = wiki
@@ -53,6 +58,16 @@ export function sourceLink(p) {
   return `<a class="out" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${wiki ? 'Current page' : esc(p[3])} ${icon('external-link')}</a>`
 }
 export function sourceTag(p) {
+  if (p[4] === 'collection') {
+    const m = p[5]
+    const title =
+      m.type === 'wiki'
+        ? 'Wikipedia · Rev. ' + m.revision
+        : m.type === 'pdf'
+          ? 'PDF · Page ' + m.page
+          : 'Local file'
+    return title + ' · Passage ' + m.part + (p[3] ? ' · ' + p[3] : '')
+  }
   return p[4] === 'private'
     ? 'Personal source · ' + (p[3] || 'Undated')
     : typeof p[2] === 'number'

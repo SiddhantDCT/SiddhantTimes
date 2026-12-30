@@ -87,7 +87,7 @@ export async function research() {
  <p>The original experiment removes the NLI reader’s lead and adds the fourth search result. ${pct(r.deep.flips)} of predictions change. This measures sensitivity to a removed passage. In the live reader you can remove any passage.</p></section></div>
  <div class="columns"><section>${part('06', 'Transfer to climate claims')}
  ${table(['CLIMATE-FEVER', 'Accuracy', 'Macro F1', 'ECE'], [metrics('NLI on first passage', transfer.nli), metrics('Compact', transfer.compact), metrics('Combined', transfer.combined)])}
- <p>Frozen models, ${transfer.n} claims, five supplied passages per claim. We excluded ${transfer.excluded} disputed cases. Always predicting the largest class would score ${pct(Math.max(...transfer.counts) / transfer.n)} accuracy. Different class proportions and candidate sets limit comparisons. The change in performance shows why the FEVER numbers should stay tied to their test conditions.</p></section>
+ <p>Frozen models, ${transfer.n} claims, five supplied passages per claim. We excluded ${transfer.excluded} disputed cases. Always predicting the largest class would score ${pct(Math.max(...transfer.counts) / transfer.n)} accuracy. Different class proportions and candidate sets limit comparisons. With supervised climate adaptation, macro F1 reached 0.527 in grouped five-fold evaluation.</p><a class="out" href="#climate">Explore the climate study ↗</a></section>
  <section>${part('07', 'Article prioritization')}
  ${table(['Positive class', 'Precision', 'Recall', 'F1'], [['Check-worthy', pct(t.precision), pct(t.recall), t.f1.toFixed(3)]])}
  <p>TF-IDF logistic regression trained on ${t.train.toLocaleString('en-US')} filtered English CheckThat! examples. The threshold was chosen on ${t.dev} development sentences. On ${t.test} test sentences, labeling every sentence check-worthy would give F1 ${t.all_yes.toFixed(3)}.</p></section></div>
@@ -208,7 +208,7 @@ export function method() {
     head(
       'Method &amp; credits',
       'How the desk works',
-      'This English research tool compares claims with a limited collection of passages. It has no live news feed.',
+      'This English research tool compares claims with a limited collection of passages. The archive is fixed. You can add local files or explicitly search Wikipedia for new sources.',
     ) +
     `<div class="prose">
  <h2>01. Prioritize</h2><p>Article mode splits sentences in your browser. A logistic classifier trained on English CLEF CheckThat! 2024 examples ranks them. Split long sentences and replace ambiguous pronouns before testing.</p>
@@ -216,7 +216,7 @@ export function method() {
  <h2>03. Compare</h2><p>Three small neural classifiers use MiniLM features and word, number and date comparisons. Full mode also runs a frozen cross-encoder for natural language inference. A logistic layer fitted on validation data combines the signals. Inspecting only the top citation may miss a disagreement.</p>
  <h2>04. Challenge</h2><p>Change a name, number or date. Remove a passage and observe whether another takes its place. Scores below 60%, weak matches and strong conflicts trigger review. This guard is separate from the raw <a href="#research">benchmark measurements</a>.</p>
  <h2>05. Review</h2><p>Test each passage repeats retrieval once per exclusion. A changed verdict can come from an added passage, a lost passage, or a review rule. A stable verdict can still be wrong. Blind review shows the archived top three before revealing the answer.</p>
- <h2>Limits and privacy</h2><p>Claims and pasted sources stay on this device. The notebook stores unencrypted data in this browser. Other apps on the same web origin can read it. Use the offline edition for sensitive material. Even a high score can be wrong. Check primary sources, especially on current events or high-stakes topics.</p>
+ <h2>Limits and privacy</h2><p>Claims and files stay on this device. Only the search terms you submit in the Wikipedia tab go to Wikipedia. Imported introductions link to a specific revision. PDF extraction may change reading order or miss tables. Check the original page before relying on it. The notebook stores unencrypted data in this browser. Other apps on the same web origin can read it. Use the offline edition for sensitive material. Even a high score can be wrong. Check primary sources, especially on current events or high-stakes topics.</p>
  <h2>Credits</h2><p>FEVER via CopenLU, Wikipedia contributors, CheckThat! and CLIMATE-FEVER. Editorial summaries link to their sources. The astronaut collage is a generated illustration. <a target="_blank" rel="noopener" href="licenses/SOURCES.md">Data, models and licenses ↗</a></p></div>`
   )
 }

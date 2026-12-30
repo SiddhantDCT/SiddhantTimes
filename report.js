@@ -47,6 +47,7 @@ function source(h, r, j) {
  <p class="label">${h.second ? 'NLI' : 'Compact'} reader · raw pair scores</p>${probabilities(h.stance)}
  <p class="small">Passage scores can disagree with the combined prediction. Check context and the original source.</p>
  </details>
+ ${p[4] === 'collection' ? act('context', 'Read surrounding text', 'book-open', 'textbtn', j) : ''}
  <div class="row sourceFoot"><span class="meta">Ref. ${esc(id)}</span>${act('remove', 'Remove &amp; rerun', 'eye-off', 'btn', j)}</div>`
 }
 function graph(r, n) {
@@ -98,7 +99,7 @@ export function renderReport(state) {
   const before = run.previous ?? (run.pair ? results[0] : null)
   const prev = before && before !== r ? comparison(before, r) : ''
   return `<div class="toolbar row"><div class="flex">${act('home', 'New check', 'plus')}
- <span class="label">${config.deep ? 'Combined' : 'Compact'} · ${time == null ? 'Removal test' : (time / 1000).toFixed(1) + ' s'} · ${esc(config.scope === 'private' ? 'Personal sources' : config.scope === 'benchmark' ? 'FEVER archive' : 'All sources')}${config.cutoff ? ' · through ' + esc(config.cutoff) : ''}</span></div>
+ <span class="label">${config.deep ? 'Combined' : 'Compact'} · ${time == null ? 'Removal test' : (time / 1000).toFixed(1) + ' s'} · ${esc(config.scope === 'collection' ? 'Selected documents' : config.scope === 'private' ? 'Personal sources' : config.scope === 'benchmark' ? 'FEVER archive' : 'Archive + notes')}${config.cutoff ? ' · through ' + esc(config.cutoff) : ''}</span></div>
  <div class="flex">${act('save', 'Save', 'bookmark')}${act('download', 'JSON', 'download')}${act('print', 'Print / PDF', 'file-text')}</div></div>
  <div class="printOnly"><h2>The Siddhant Times</h2>Investigation report · ${esc(run.created)}</div>
  ${run.article ? `<details class="articleText"><summary>Read the submitted article</summary><p>${run.article.map((a) => (a.query != null ? `<button data-act="claim" data-id="${a.query}" class="line tone${resultLabel(results[a.query])}">${esc(a.s)}</button>` : esc(a.s))).join(' ')}</p></details>` : ''}

@@ -81,8 +81,9 @@ async function verify(q, config, custom) {
   const { deep, scope, removed = [] } = config
   const excluded = new Set(removed)
   const [vec] = await encode([[q]])
-  const hits = queryIndex.retrieve(q, vec, excluded, scope === 'private')
-  const extra = scope === 'benchmark' ? [] : scope === 'private' ? custom : desk.concat(custom)
+  const local = scope === 'private' || scope === 'collection'
+  const hits = local ? [] : queryIndex.retrieve(q, vec, excluded)
+  const extra = scope === 'benchmark' ? [] : local ? custom : desk.concat(custom)
   for (const item of extra)
     if (!excluded.has(item.id)) hits.push(queryIndex.extra(q, vec, item.p, item.v, item.id))
   hits.sort((a, b) => b.s - a.s)
@@ -137,12 +138,31 @@ async function verify(q, config, custom) {
     lead.otherSubject || peak < 0.6 || flags.some((s) => /^(Weak|The retrieved|The selected)/.test(s))
   return { q, hits: picks, ...score, citation, flags, count: hits.length, abstain }
 }
+// A set of private vectors can be reused by edits and sensitivity tests in the same tab.
+let currentDocuments
+async function localVectors(extra, scope) {
+  if (!extra.length) {
+    currentDocuments = null
+    return []
+  }
+  if (scope !== 'collection') return encode(extra.map((x) => [passage(x.p)]))
+  const key = JSON.stringify(extra.map((x) => [x.id, x.p[0], x.p[1]]))
+  if (currentDocuments?.key === key) return currentDocuments.vectors
+  currentDocuments = null
+  const vectors = []
+  for (let i = 0; i < extra.length; i += 8) {
+    notify('Indexing documents · ' + Math.min(i + 8, extra.length) + ' of ' + extra.length + ' passages')
+    vectors.push(...(await encode(extra.slice(i, i + 8).map((x) => [passage(x.p)]))))
+  }
+  currentDocuments = { key, vectors }
+  return vectors
+}
 self.onmessage = async ({ data }) => {
   try {
     await initialize()
     if (data.config.deep) await loadSecond()
     const extra = data.config.custom || []
-    const v = extra.length ? await encode(extra.map((x) => [passage(x.p)])) : []
+    const v = await localVectors(extra, data.config.scope)
     const sources = extra.map((x, i) => ({ ...x, v: v[i] }))
     const results = []
     if (data.omit) {

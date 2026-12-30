@@ -1,3 +1,5 @@
+import { climate } from './climate.js'
+import { collectionPage, passages, passageContext } from './documents.js'
 import { replaceYear } from './years.js'
 import {
   $,
@@ -55,6 +57,7 @@ const s = {
   mode: 0,
   drafts: [cases[3][1], ''],
   scope: 'all',
+  books: [],
   custom: [],
   deep: read('deep', true),
   cutoff: '',
@@ -68,7 +71,12 @@ let view = '',
   shortlist,
   marks,
   archivePage = 0
-const scopes = { all: 'All sources', benchmark: 'FEVER archive', private: 'My sources only' }
+const scopes = {
+  all: 'Archive + notes',
+  benchmark: 'FEVER archive',
+  private: 'My notes only',
+  collection: 'Selected documents',
+}
 function theme(dark) {
   document.documentElement.classList.toggle('night', dark)
   $('#theme').innerHTML = icon(dark ? 'sun' : 'moon')
@@ -103,7 +111,8 @@ function desk() {
  <textarea aria-label="${s.mode ? 'Article' : 'Claim'}" rows="${s.mode ? 6 : 2}" id="input" class="${s.mode ? 'long' : ''}" maxlength="${bound()}" placeholder="${s.mode ? 'Paste an English article to prioritize sentences…' : 'Enter an English statement…'}">${esc(s.drafts[s.mode])}</textarea>
  <div class="actions row">${act('example', 'Try example', 'rotate-ccw')}
  <button class="btn red" data-act="verify" id="verify">${s.mode ? 'Find claims' : 'Check claim'} ${icon(s.mode ? 'scan-text' : 'search')}</button></div></div>
- <div class="statusbar">${act('sources', scopes[s.scope] + (s.scope !== 'benchmark' && s.custom.length ? ' (' + s.custom.length + ' added)' : ''), 'sliders-horizontal')}${act('settings', s.deep ? 'Full reader' : 'Compact reader', 'layers')}</div>
+ <div class="statusbar">${act('sources', scopes[s.scope] + (s.scope === 'collection' ? ' (' + s.books.filter((b) => b.enabled).length + ')' : s.scope !== 'benchmark' && s.custom.length ? ' (' + s.custom.length + ' added)' : ''), 'sliders-horizontal')}${act('settings', s.deep ? 'Full reader' : 'Compact reader', 'layers')}</div>
+ <div class="quickSources"><a href="#files">${icon('file-text')} Import a document</a><a href="#wikipedia">${icon('globe')} Look up Wikipedia</a></div>
  <p class="privacy">${icon('lock-keyhole')} Runs in this browser · ${s.deep ? '~126' : '~41'} MB on first check</p></div>
  <figure class="cover"><img src="assets/moon.webp" fetchpriority="high" alt="Editorial collage of an astronaut and the Moon" width="1312" height="1199">
  <figcaption><button data-act="case" data-id="3">Fig. 01 &nbsp; Apollo 11 &nbsp; / &nbsp; Test a different year ↗</button></figcaption></figure></section>
@@ -116,6 +125,7 @@ function desk() {
  <span class="small">${type} ↗</span></button>`,
    )
    .join('')}</div>
+ <a class="studyLink" href="#climate"><span class="kicker">Field study</span><span>How well does the reader handle climate claims?</span><b>See the experiment ↗</b></a>
  <section class="challengeStrip"><div><span class="kicker">Blind review</span>
  <h2>Can you catch the reader’s mistakes?</h2><p>We’ll show you three passages. Make your call, then compare it with the model and the annotation.</p></div>
  <a class="btn dark" href="#review/85066">Review a claim ${icon('chevron-right')}</a></section>
@@ -143,23 +153,23 @@ function sources() {
     `<select id="scope" aria-label="Source collection">${Object.entries(scopes)
       .map(([k, l]) => `<option value="${k}" ${s.scope === k ? 'selected' : ''}>${l}</option>`)
       .join('')}</select>
- <p class="small">All sources includes 9,891 Wikipedia excerpts, 13 editorial summaries and your notes. Personal sources stay in this tab unless you save the report.</p>
+ <p class="small">Archive + notes includes historical excerpts, editorial summaries and notes. Selected documents uses only checked files and Wikipedia imports. <a href="#files" class="out">Manage documents ↗</a></p>
  <div class="noteList">${s.custom.map((a, i) => `<div class="row"><span>${esc(a.p[0])} <small>${esc(a.p[4] === 'private' ? a.p[3] : '')}</small></span>${act('delNote', 'Remove', 'x', 'textbtn', i)}</div>`).join('')}</div>
  <fieldset><legend>Add a passage</legend><input id="noteTitle" placeholder="Source title" maxlength="80" aria-label="Source title">
  <textarea id="noteBody" rows="3" maxlength="850" placeholder="Paste an excerpt from a source you trust…" aria-label="Source excerpt"></textarea>
  <label>Published <input type="date" id="noteDate"></label>
  ${act('addNote', 'Add source', 'plus', 'btn')}</fieldset>
  <label>Use evidence published by <input id="cutoff" type="date" value="${s.cutoff}"></label>
- <p class="small">A cutoff uses dated personal passages only. The archive lacks reliable publication times. Model knowledge itself is not time-limited.</p>
+ <p class="small">A cutoff uses dated files or notes only. Undated documents and Wikipedia imports are excluded. The archive lacks reliable publication times. Model knowledge itself is not time-limited.</p>
  ${act('apply', 'Done', 'check', 'btn red')}`,
   )
   $('#scope').onchange = (e) => {
     s.scope = e.target.value
-    if (s.scope !== 'private') s.cutoff = $('#cutoff').value = ''
+    if (!['private', 'collection'].includes(s.scope)) s.cutoff = $('#cutoff').value = ''
   }
   $('#cutoff').onchange = (e) => {
     s.cutoff = e.target.value
-    if (s.cutoff) s.scope = $('#scope').value = 'private'
+    if (s.cutoff && s.scope !== 'collection') s.scope = $('#scope').value = 'private'
   }
 }
 function currentConfig() {
@@ -169,9 +179,11 @@ function currentConfig() {
     deep: s.deep,
     removed: [],
     custom:
-      s.scope === 'benchmark'
-        ? []
-        : s.custom.filter((o) => !s.cutoff || (o.p[4] === 'private' && o.p[3] && o.p[3] <= s.cutoff)),
+      s.scope === 'collection'
+        ? passages(s.books, s.cutoff)
+        : s.scope === 'benchmark'
+          ? []
+          : s.custom.filter((o) => !s.cutoff || (o.p[4] === 'private' && o.p[3] && o.p[3] <= s.cutoff)),
   }
 }
 async function triage() {
@@ -214,6 +226,13 @@ function stop() {
 function run(queries, config = currentConfig(), extra = {}) {
   if (!queries.length || queries.some((q) => !q.trim() || q.length > 420))
     return toast('Enter a claim of 1–420 characters.')
+  if (config.scope === 'collection' && !config.custom.length) {
+    dialog.close()
+    return modal(
+      'No matching documents',
+      `<p>Select a document within your date range or clear the cutoff.</p><a href="#files" class="out">Manage documents ↗</a>${act('sources', 'Source settings', 'sliders-horizontal', 'btn')}`,
+    )
+  }
   if (config.scope === 'private' && !config.custom.length) {
     dialog.close()
     return modal(
@@ -323,7 +342,7 @@ function archive() {
       'Source archive',
       'Search historical Wikipedia extracts and the editorial collection. Links go to the publisher or the current Wikipedia page.',
     ) +
-    `<input id="search" type="search" maxlength="100" aria-label="Search archive" placeholder="Search by topic, title or phrase…"><section id="matches"></section>`
+    `<div class="quickSources"><a href="#files">${icon('file-text')} Add files</a><a href="#wikipedia">${icon('globe')} Search current Wikipedia</a></div><input id="search" type="search" maxlength="100" aria-label="Search archive" placeholder="Search by topic, title or phrase…"><section id="matches"></section>`
   )
 }
 function find() {
@@ -355,11 +374,14 @@ function addNote(title, body, date = '', copy) {
     p: copy ?? [title, body, null, date, 'private'],
   })
   if (s.scope === 'benchmark') s.scope = 'all'
+  if (s.scope === 'collection') s.scope = 'private'
   return true
 }
+let collectionController
 let routeId = 0,
   showSources = false
 async function route() {
+  collectionController?.abort()
   const id = ++routeId
   stop()
   dialog.close()
@@ -368,7 +390,18 @@ async function route() {
   if (reviewId !== null) view = 'review'
   if (view === 'report' && !s.run) view = 'desk'
   document.querySelectorAll('nav a').forEach((a) => {
-    if (a.hash === '#' + ({ audit: 'research', report: 'desk', review: 'research' }[view] || view))
+    if (
+      a.hash ===
+      '#' +
+        ({
+          audit: 'research',
+          report: 'desk',
+          review: 'research',
+          climate: 'research',
+          files: 'archive',
+          wikipedia: 'archive',
+        }[view] || view)
+    )
       a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
   })
@@ -376,7 +409,21 @@ async function route() {
   main.innerHTML = '<p class="empty">Opening section…</p>'
   try {
     if (view === 'report') showReport()
-    else if (view === 'archive') {
+    else if (view === 'files' || view === 'wikipedia') {
+      collectionController = new AbortController()
+      const page = collectionPage(
+        s.books,
+        view,
+        () => {
+          s.scope = 'collection'
+          s.cutoff = ''
+          go('desk')
+        },
+        collectionController.signal,
+      )
+      main.innerHTML = page.html
+      page.bind()
+    } else if (view === 'archive') {
       const rows = await Promise.all([json('assets/desk'), json('data/passages')])
       if (id !== routeId) return
       fileIndex ??= rows.flat().map((p, id) => ({ id, p, key: (p[0] + ' ' + p[1]).toLowerCase() }))
@@ -388,12 +435,14 @@ async function route() {
         find()
       }
     } else if (view === 'saved') main.innerHTML = shelf()
-    else if (view === 'research' || view === 'audit' || view === 'review') {
-      const page = await (view === 'research'
-        ? research()
-        : view === 'review'
-          ? blindReview(reviewId)
-          : explore())
+    else if (view === 'research' || view === 'audit' || view === 'review' || view === 'climate') {
+      const page = await (view === 'climate'
+        ? climate()
+        : view === 'research'
+          ? research()
+          : view === 'review'
+            ? blindReview(reviewId)
+            : explore())
       if (id !== routeId) return
       main.innerHTML = page.html
       page.bind()
@@ -531,6 +580,7 @@ const action = {
     s.selected = null
     go('report')
   },
+  context: (i) => passageContext(s.run.results[s.active].hits[i], s.run.config.custom),
   remove: (i) => rerun({ removed: [...s.run.config.removed, s.run.results[s.active].hits[i].id] }),
   reset: () => rerun({ removed: [] }),
   model: () => rerun({ deep: !s.run.config.deep }),
@@ -568,6 +618,17 @@ const action = {
     rerun({}, q)
   },
   save: () => {
+    if (s.run.config.scope === 'collection') {
+      modal(
+        'Save the full collection?',
+        `<p>The notebook will store all used documents as unencrypted text in this browser. Other apps on this origin could read them.</p>${act('storeReport', 'Save report and text', 'bookmark', 'btn red')}`,
+      )
+      return
+    }
+    action.storeReport()
+  },
+  storeReport: () => {
+    dialog.close()
     const { parent, parentIndex, ...report } = s.run
     const list = read('shelf', [])
     if (list.some((a) => a.created === report.created)) return toast('Already in your notebook.')
