@@ -3,14 +3,13 @@
 import os
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-import json, re
+import json
+import re
+
 import numpy as np
-import torch
-from torch import nn
-from scipy.special import softmax
+from data import CACHE, OUT
+from retrieve import NEG, STOP, terms, words
 from sklearn.linear_model import LogisticRegression
-from retrieve import Index, terms, words, NEG, STOP
-from data import OUT, CACHE
 
 
 def numbers(s):
@@ -93,6 +92,9 @@ def inputs(group):
 
 
 def fit(x, y, seed):
+    import torch
+    from torch import nn
+
     torch.manual_seed(seed)
     net = nn.Sequential(
         nn.Linear(x.shape[1], 80),
@@ -139,6 +141,9 @@ def summary(a):
 
 
 def train():
+    import torch
+    from torch import nn
+
     torch.set_num_threads(2)
     d, x, y = inputs("train")
     v, z, _ = inputs("eval")

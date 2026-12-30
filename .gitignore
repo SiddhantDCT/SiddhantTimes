@@ -6,3 +6,10 @@ __pycache__/
 web/runtime/
 *.pyc
 dist/
+.env*
+.ruff_cache/
+*.log
+*.pem
+*.key
+playwright-report/
+test-results/

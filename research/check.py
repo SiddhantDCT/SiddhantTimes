@@ -1,10 +1,10 @@
 """Read-only integrity checks for the saved checkpoint, using only the standard library."""
 
-from collections import Counter
-from pathlib import Path
-from math import isclose
-import json
 import hashlib
+import json
+from collections import Counter
+from math import isclose
+from pathlib import Path
 
 web = Path(__file__).resolve().parents[1] / "web"
 
@@ -58,3 +58,44 @@ for row in (web.parent / "research" / "checkpoint.sha256").read_text().splitline
     sha, name = row.split()
     assert hashlib.sha256((web / name).read_bytes()).hexdigest() == sha, name
 print("Checkpoint verified")
+
+# Recompute the new citation claims without fitting or loading a network.
+ranked, stats = read("citations"), read("ranking-report")
+assert len(read("ranker")) == 42
+assert len(ranked) == len(audit)
+assert all(
+    len(ids) == len(set(ids)) == 3 and all(0 <= i < len(passages) for i in ids)
+    for ids in ranked
+)
+old = [a[7] in a[3] for a in audit]
+hits = [ids[0] in a[3] for ids, a in zip(ranked, audit)]
+assert stats["rescued"] == sum(b and not a for a, b in zip(old, hits))
+assert stats["lost"] == sum(a and not b for a, b in zip(old, hits))
+assert isclose(stats["methods"]["reranked"]["recall"], sum(hits) / 4000)
+assert isclose(
+    stats["top3"],
+    sum(bool(set(row).intersection(a[3])) for row, a in zip(ranked, audit)) / 4000,
+)
+correct = [a[8].index(max(a[8])) == a[2] for a in audit]
+joint = sum(ok and (hit or a[2] == 2) for a, ok, hit in zip(audit, correct, hits))
+assert isclose(stats["methods"]["reranked"]["joint"], joint / len(audit))
+for key in ("deep", "system", "claim_only", "first_pair", "nli_only"):
+    m = report[key]
+    cm = m["confusion"]
+    assert isclose(m["accuracy"], sum(cm[i][i] for i in range(3)) / 6000)
+    assert isclose(
+        m["macro"],
+        sum(2 * cm[i][i] / (sum(cm[i]) + sum(row[i] for row in cm)) for i in range(3))
+        / 3,
+    )
+assert read("triage-report")["test"] == 318
+assert len(read("triage")["terms"]) > 500
+assert read("transfer")["n"] + read("transfer")["excluded"] == 1535
+replay = read("replay")
+assert replay["labelAgreement"] == sum(
+    r["python"] == r["browser"] for r in replay["rows"]
+)
+assert replay["citationAgreement"] == sum(
+    r["pythonCitation"] == r["browserCitation"] for r in replay["rows"]
+)
+print("Citation, classification and transfer reports verified")

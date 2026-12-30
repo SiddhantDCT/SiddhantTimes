@@ -1,13 +1,14 @@
 """Score end-to-end verification, retrieval and ablations. Test labels never fit a model."""
 
 import json
+
 import numpy as np
+from data import CACHE, OUT
 from scipy.special import softmax
-from sklearn.metrics import accuracy_score, f1_score, confusion_matrix, log_loss
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import confusion_matrix, f1_score, log_loss
 from train import pool, summary
-from data import CACHE, OUT
 
 
 def scores(y, p):

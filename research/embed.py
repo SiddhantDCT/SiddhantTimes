@@ -1,9 +1,11 @@
 """MiniLM inference using the same quantized weights as the web client."""
 
-from data import CACHE, fetch
+import json
+import time
+
 import numpy as np
 import onnxruntime as ort
-import json, time
+from data import CACHE, fetch
 from tokenizers import Tokenizer
 
 

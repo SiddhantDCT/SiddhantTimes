@@ -1,0 +1,8 @@
+**
+!web/
+!web/**
+!launch.py
+!research/
+!research/*.py
+!research/*.sha256
+!nginx.conf

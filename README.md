@@ -1,43 +1,104 @@
-# The Siddhant Times · Evidence desk
+# The Siddhant Times
 
-**Development checkpoint.** The Python experiment has run. The browser application is incomplete. The static shell still needs its controller, integration tests and deployment. The older root-level Flask, React and extension files belong to the first prototype. Its training and 89.2% F1 claims are unverified and should not be quoted.
+**An evidence desk that runs in your browser.** Check an English claim, read the retrieved passages and see how the result changes when you edit a detail or remove a source.
 
-## What you can inspect now
+[Open the desk](https://siddhantdct.github.io/SiddhantTimes/) · [Inspect 6,000 predictions](https://siddhantdct.github.io/SiddhantTimes/#audit) · [Benchmarks](https://siddhantdct.github.io/SiddhantTimes/#research) · [Reproduce the experiments](docs/experiments.md)
 
-[Measured results](web/data/report.json) · [Per-claim audit](web/data/audit.json) · [Sources and license notes](web/licenses/SOURCES.md)
+[![The Siddhant Times evidence desk with the Apollo 11 example](docs/desk.png)](https://siddhantdct.github.io/SiddhantTimes/)
 
-We compared text-only prediction with retrieval and supervised pair scoring on a balanced subset of 6,000 FEVER-derived claims. The search pool contains 9,891 passages from 4,813 historical Wikipedia pages selected from validation and test annotations. This is closed-corpus evaluation. It does not measure full-Wikipedia retrieval or reliability on current news.
+## Try a one-word edit
 
-| Method | Accuracy | Macro F1 |
+1. Run the opening claim about Apollo 11. Compare the dates in the linked NASA summaries.
+2. Choose **Test a change** and replace **1969** with **1970**. Inspect the score changes and both versions of the claim.
+3. Remove the first citation. The reader searches again and admits a replacement. Check whether the remaining sources justify the verdict.
+4. Open **Benchmarks**, click an error in the confusion matrix and replay a real failure from the test set.
+
+The first check downloads roughly 126 MB in full mode or 41 MB with the compact reader. A modern desktop browser with WebAssembly SIMD is recommended. You can explore the archive and benchmark results without loading the transformers.
+
+![A counterfactual check after changing the Moon landing date](docs/change.png)
+
+## What improved
+
+The combined reader classified claims more accurately than the smaller reader but picked worse citations. A separate pairwise ranking model now chooses the first citation while keeping the classifier fixed. In a closed pool of 9,891 Wikipedia passages, it moved the annotated passage into first place for **645** previously missed claims and displaced it for **137**.
+
+| Citation method | Recall at one on 4,000 verifiable claims |
+|---|---:|
+| Original NLI margin | 74.825% |
+| BM25 + MiniLM search | 77.625% |
+| Compact reader | 84.350% |
+| Pairwise citation ranker | **87.525%** |
+
+The gain over the original selector was **12.70 percentage points** with a paired page-bootstrap 95% interval of +11.22 to +14.32. It changes citation order only.
+
+| Classification on 6,000 balanced FEVER-derived claims | Accuracy | Macro F1 |
 |---|---:|---:|
-| Claim-only TF-IDF + logistic regression | 50.67% | 0.507 |
-| Compact evidence stack | 60.18% | 0.602 |
-| Frozen NLI on the first retrieved passage | 69.93% | 0.689 |
-| Combined evidence stack | 71.92% | 0.715 |
+| Claim-only TF-IDF and logistic regression | 50.67% | 0.507 |
+| Compact evidence reader | 60.18% | 0.602 |
+| Frozen NLI on the first search result | 69.93% | 0.689 |
+| Combined evidence reader | **71.92%** | **0.715** |
 
-The combined stack selected an annotated lead passage for 74.83% of the 4,000 verifiable claims, versus 84.35% for the compact stack. Accuracy alone misses this regression. The browser models and their tokenization have not yet been verified against Python.
+**Where it fails.** The search pool was selected from benchmark annotations. These are internal Python measurements for a single-passage subset. They cannot establish open-web accuracy. On 1,381 CLIMATE-FEVER claims with five supplied candidate passages each, combined macro F1 dropped to **0.334**. The browser matched 58 of 60 archived Python labels in a separate replay. Scores can vary by runtime. Review the sources before drawing conclusions.
 
-## Continue development
+[Classifier metrics](web/data/report.json) · [Citation metrics](web/data/ranking-report.json) · [Transfer results](web/data/transfer.json) · [Browser replay](web/data/replay.json) · [Protocol and limitations](docs/experiments.md)
 
-The trained heads, index and audit rows are checked in under web/data. Run the following from this checkout with Python 3.12 to fetch only the missing browser runtime. No training is needed to restore the model files.
+## How it works
+
+- **Article selection.** Paste an article and choose up to eight sentences. A TF-IDF classifier trained on English CheckThat! examples prioritizes check-worthy sentences. It achieved 0.775 positive-class F1 on 318 test examples.
+- **Search.** A Web Worker combines BM25 and cosine similarity over quantized 384-dimensional MiniLM embeddings. The default collection adds 13 linked editorial summaries to the historical archive. You can also supply personal passages and restrict retrieval to a publication cutoff.
+- **Verification.** Three trained neural heads consume frozen transformer features, token alignments and lexical features. The full reader adds a frozen NLI cross-encoder. A logistic layer aggregates three passages. A 42-feature ranker orders citations independently. The interface flags weak matches, conflicting evidence and uncertain scores for review.
+- **Investigation.** Inspect a claim-to-passage graph, edit the claim, exclude evidence, compare readers, save a local notebook entry or export JSON and printable reports. The interactive audit exposes the original labels, errors, citation changes and confidence versus coverage.
+
+## Run locally
+
+Python 3.12 can restore and serve the web app without a package install. The setup downloads pinned model files and checks their SHA-256 hashes.
 
 ~~~sh
+git clone --single-branch https://github.com/SiddhantDCT/SiddhantTimes.git
+cd SiddhantTimes
 python research/runtime.py
 python research/check.py
+python launch.py
 ~~~
 
-For a complete rebuild, work from a clean checkout with an empty .cache directory. Recreate all steps in order. The research stack was tested with Python 3.12 and PyTorch 2.16.0+cpu.
+Alternatively, run `docker compose up --build` after restoring the runtime. The read-only container serves the app with unprivileged Nginx at http://127.0.0.1:8096. Stop any other server on that port first. GitHub Pages serves the static build from the `gh-pages` branch.
+
+**Offline edition and extension.** Run `python research/package.py` after restoring the runtime. Extract `dist/SiddhantTimes.zip` and run `python launch.py` there, or load the extracted `desk` directory as an unpacked Manifest V3 extension where browser policy permits. Select text on a page and use the context menu to open the desk. The extension requests only context menu and storage permissions.
+
+**Privacy.** Inference and pasted text stay in the browser. The host receives normal static file requests. Source links navigate to external sites. Saved reports include the text and sources used and are stored unencrypted in the browser's local storage. Other apps on the same web origin can access them. Use a separate offline browser profile for sensitive material. The site does not scrape live news.
+
+## Optional Python API
+
+The loopback API runs the archive-only reader. It returns raw class scores, both lead IDs and the three passages. The public site runs independently in the browser.
 
 ~~~sh
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r research/requirements.txt
-python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
-export OPENBLAS_NUM_THREADS=1
-for stage in data embed retrieve train evaluate export second combine runtime check
-do
-  python research/$stage.py || exit 1
-done
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --host 127.0.0.1 --port 8097
 ~~~
 
-The rows in web/data/audit.json are [claim ID, claim, label, evidence IDs, compact lead ID, compact probabilities, compact label after lead removal, combined lead ID, combined probabilities, combined label after lead removal]. The class order is supports, refutes, not enough information. No audit rows should enter the inference pipeline.
+~~~sh
+curl http://127.0.0.1:8097/api/verify \
+  -H 'Content-Type: application/json' \
+  -d '{"claim":"Oscar Isaac acted in Twilight.","exclude":[]}'
+~~~
+
+Add a returned passage ID to `exclude` to repeat retrieval without it. This local API limits requests to 8 KiB, validates inputs and rejects simultaneous inference. It has no public authentication layer.
+
+## Tests
+
+With Python dependencies and model files restored, run the following using Node 24. For browser tests, first serve the site on the default port with `npm start` in another terminal.
+
+~~~sh
+npm ci
+npm test
+python -m unittest discover -s tests -v
+npx playwright install chromium
+npm run e2e
+~~~
+
+The browser suite exercises both readers, the article and source flows, evidence removal, report export, storage, audit filters and touch layouts from 360 to 1440 pixels. Run `npm run extension` separately after packaging on a browser that supports unpacked extensions.
+
+## Project history and credits
+
+An earlier prototype described RoBERTa fine-tuning on LIAR and reported 89.2% F1 without a reproducible training run. Those claims are withdrawn. This version uses frozen MiniLM encoders with supervised classifier and ranking layers. [Data, models, attribution and licenses](web/licenses/SOURCES.md).
+
+Built by [Siddhant Bhuyar](https://github.com/SiddhantDCT).

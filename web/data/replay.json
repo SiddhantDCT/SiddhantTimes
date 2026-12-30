@@ -1,0 +1,621 @@
+{
+  "browser": "156.0.8078.79",
+  "n": 60,
+  "labelAgreement": 58,
+  "citationAgreement": 58,
+  "maxDiff": 0.3267233888287908,
+  "rows": [
+    {
+      "id": 37929,
+      "python": 0,
+      "browser": 0,
+      "error": 0.031432887709424095,
+      "pythonCitation": 7952,
+      "browserCitation": 7952
+    },
+    {
+      "id": 118651,
+      "python": 0,
+      "browser": 0,
+      "error": 0.012329160982050724,
+      "pythonCitation": 6023,
+      "browserCitation": 6023
+    },
+    {
+      "id": 204997,
+      "python": 0,
+      "browser": 0,
+      "error": 0.07216598651111317,
+      "pythonCitation": 9278,
+      "browserCitation": 9278
+    },
+    {
+      "id": 33604,
+      "python": 0,
+      "browser": 0,
+      "error": 0.002135518225376609,
+      "pythonCitation": 1091,
+      "browserCitation": 1091
+    },
+    {
+      "id": 194432,
+      "python": 0,
+      "browser": 0,
+      "error": 0.009461200856725457,
+      "pythonCitation": 3980,
+      "browserCitation": 3980
+    },
+    {
+      "id": 84673,
+      "python": 0,
+      "browser": 0,
+      "error": 0.0471578325945082,
+      "pythonCitation": 7618,
+      "browserCitation": 7618
+    },
+    {
+      "id": 113297,
+      "python": 0,
+      "browser": 0,
+      "error": 0.12764408248487735,
+      "pythonCitation": 7869,
+      "browserCitation": 7869
+    },
+    {
+      "id": 182044,
+      "python": 0,
+      "browser": 0,
+      "error": 0.003727404691278302,
+      "pythonCitation": 8613,
+      "browserCitation": 8613
+    },
+    {
+      "id": 17063,
+      "python": 0,
+      "browser": 0,
+      "error": 0.03306320069132174,
+      "pythonCitation": 3631,
+      "browserCitation": 3631
+    },
+    {
+      "id": 212218,
+      "python": 0,
+      "browser": 0,
+      "error": 0.008212412430893767,
+      "pythonCitation": 3328,
+      "browserCitation": 3328
+    },
+    {
+      "id": 32918,
+      "python": 0,
+      "browser": 0,
+      "error": 0.14577214271685857,
+      "pythonCitation": 799,
+      "browserCitation": 799
+    },
+    {
+      "id": 12450,
+      "python": 0,
+      "browser": 0,
+      "error": 0.004508061890036233,
+      "pythonCitation": 9884,
+      "browserCitation": 9884
+    },
+    {
+      "id": 34029,
+      "python": 0,
+      "browser": 0,
+      "error": 0.009219780050339521,
+      "pythonCitation": 8000,
+      "browserCitation": 8000
+    },
+    {
+      "id": 34064,
+      "python": 2,
+      "browser": 2,
+      "error": 0.06559192752099463,
+      "pythonCitation": 1093,
+      "browserCitation": 1093
+    },
+    {
+      "id": 20191,
+      "python": 0,
+      "browser": 0,
+      "error": 0.01690493137992044,
+      "pythonCitation": 2400,
+      "browserCitation": 2400
+    },
+    {
+      "id": 19853,
+      "python": 0,
+      "browser": 0,
+      "error": 0.017382322564192587,
+      "pythonCitation": 2817,
+      "browserCitation": 2817
+    },
+    {
+      "id": 93660,
+      "python": 0,
+      "browser": 0,
+      "error": 0.0027369896302296467,
+      "pythonCitation": 4510,
+      "browserCitation": 4510
+    },
+    {
+      "id": 104798,
+      "python": 0,
+      "browser": 0,
+      "error": 0.16159014144836004,
+      "pythonCitation": 7787,
+      "browserCitation": 7787
+    },
+    {
+      "id": 171890,
+      "python": 0,
+      "browser": 0,
+      "error": 0.03810138780357608,
+      "pythonCitation": 7177,
+      "browserCitation": 7177
+    },
+    {
+      "id": 67766,
+      "python": 0,
+      "browser": 0,
+      "error": 0.020109313109792748,
+      "pythonCitation": 2050,
+      "browserCitation": 2050
+    },
+    {
+      "id": 172328,
+      "python": 1,
+      "browser": 1,
+      "error": 0.016383534981914027,
+      "pythonCitation": 7653,
+      "browserCitation": 7654
+    },
+    {
+      "id": 168079,
+      "python": 2,
+      "browser": 2,
+      "error": 0.009799330240821358,
+      "pythonCitation": 4233,
+      "browserCitation": 4233
+    },
+    {
+      "id": 169326,
+      "python": 1,
+      "browser": 1,
+      "error": 0.015658681333984126,
+      "pythonCitation": 3484,
+      "browserCitation": 3484
+    },
+    {
+      "id": 140967,
+      "python": 0,
+      "browser": 0,
+      "error": 0.052306876201882846,
+      "pythonCitation": 8579,
+      "browserCitation": 8579
+    },
+    {
+      "id": 105298,
+      "python": 0,
+      "browser": 0,
+      "error": 0.10541413978823588,
+      "pythonCitation": 1214,
+      "browserCitation": 1214
+    },
+    {
+      "id": 213435,
+      "python": 1,
+      "browser": 1,
+      "error": 0.03689992114162688,
+      "pythonCitation": 8802,
+      "browserCitation": 8802
+    },
+    {
+      "id": 58550,
+      "python": 1,
+      "browser": 1,
+      "error": 0.0887659595679462,
+      "pythonCitation": 531,
+      "browserCitation": 531
+    },
+    {
+      "id": 105049,
+      "python": 1,
+      "browser": 1,
+      "error": 0.007078204441767946,
+      "pythonCitation": 217,
+      "browserCitation": 217
+    },
+    {
+      "id": 175441,
+      "python": 1,
+      "browser": 1,
+      "error": 0.013139576459231195,
+      "pythonCitation": 2245,
+      "browserCitation": 2245
+    },
+    {
+      "id": 174990,
+      "python": 1,
+      "browser": 1,
+      "error": 0.07655434543294076,
+      "pythonCitation": 8738,
+      "browserCitation": 8738
+    },
+    {
+      "id": 158644,
+      "python": 2,
+      "browser": 2,
+      "error": 0.07919526069748306,
+      "pythonCitation": 1069,
+      "browserCitation": 1069
+    },
+    {
+      "id": 99200,
+      "python": 2,
+      "browser": 0,
+      "error": 0.04586349905853726,
+      "pythonCitation": 5438,
+      "browserCitation": 5438
+    },
+    {
+      "id": 201460,
+      "python": 2,
+      "browser": 2,
+      "error": 0.041481306531870765,
+      "pythonCitation": 9596,
+      "browserCitation": 9596
+    },
+    {
+      "id": 208910,
+      "python": 1,
+      "browser": 1,
+      "error": 0.07349246733163972,
+      "pythonCitation": 8765,
+      "browserCitation": 8765
+    },
+    {
+      "id": 188564,
+      "python": 1,
+      "browser": 1,
+      "error": 0.0170089949802672,
+      "pythonCitation": 6768,
+      "browserCitation": 6768
+    },
+    {
+      "id": 75702,
+      "python": 2,
+      "browser": 2,
+      "error": 0.008801266584367556,
+      "pythonCitation": 7814,
+      "browserCitation": 7814
+    },
+    {
+      "id": 147344,
+      "python": 0,
+      "browser": 0,
+      "error": 0.07221338399148913,
+      "pythonCitation": 404,
+      "browserCitation": 404
+    },
+    {
+      "id": 136976,
+      "python": 1,
+      "browser": 1,
+      "error": 0.03622366336174754,
+      "pythonCitation": 8837,
+      "browserCitation": 8837
+    },
+    {
+      "id": 72267,
+      "python": 1,
+      "browser": 1,
+      "error": 0.09276953214341066,
+      "pythonCitation": 8288,
+      "browserCitation": 8288
+    },
+    {
+      "id": 83351,
+      "python": 2,
+      "browser": 2,
+      "error": 0.00867274496843462,
+      "pythonCitation": 334,
+      "browserCitation": 334
+    },
+    {
+      "id": 95,
+      "python": 0,
+      "browser": 0,
+      "error": 0.00340504902732066,
+      "pythonCitation": 3161,
+      "browserCitation": 3161
+    },
+    {
+      "id": 33782,
+      "python": 0,
+      "browser": 0,
+      "error": 0.07838024568435037,
+      "pythonCitation": 2766,
+      "browserCitation": 2766
+    },
+    {
+      "id": 10499,
+      "python": 2,
+      "browser": 2,
+      "error": 0.127001527549907,
+      "pythonCitation": 6473,
+      "browserCitation": 6473
+    },
+    {
+      "id": 207344,
+      "python": 2,
+      "browser": 2,
+      "error": 0.0003716127643325264,
+      "pythonCitation": 5882,
+      "browserCitation": 5882
+    },
+    {
+      "id": 2303,
+      "python": 2,
+      "browser": 2,
+      "error": 0.3267233888287908,
+      "pythonCitation": 6815,
+      "browserCitation": 6813
+    },
+    {
+      "id": 84200,
+      "python": 1,
+      "browser": 1,
+      "error": 0.15205815802403178,
+      "pythonCitation": 8530,
+      "browserCitation": 8530
+    },
+    {
+      "id": 216773,
+      "python": 2,
+      "browser": 2,
+      "error": 0.04876772656923044,
+      "pythonCitation": 9074,
+      "browserCitation": 9074
+    },
+    {
+      "id": 41457,
+      "python": 2,
+      "browser": 2,
+      "error": 0.06414420067352122,
+      "pythonCitation": 9330,
+      "browserCitation": 9330
+    },
+    {
+      "id": 99934,
+      "python": 2,
+      "browser": 1,
+      "error": 0.0479539661466315,
+      "pythonCitation": 4535,
+      "browserCitation": 4535
+    },
+    {
+      "id": 124774,
+      "python": 1,
+      "browser": 1,
+      "error": 0.016004883969746142,
+      "pythonCitation": 9875,
+      "browserCitation": 9875
+    },
+    {
+      "id": 132003,
+      "python": 1,
+      "browser": 1,
+      "error": 0.07418764972770697,
+      "pythonCitation": 8809,
+      "browserCitation": 8809
+    },
+    {
+      "id": 104235,
+      "python": 1,
+      "browser": 1,
+      "error": 0.025126013381959134,
+      "pythonCitation": 979,
+      "browserCitation": 979
+    },
+    {
+      "id": 29956,
+      "python": 2,
+      "browser": 2,
+      "error": 0.10687435689582525,
+      "pythonCitation": 9874,
+      "browserCitation": 9874
+    },
+    {
+      "id": 190659,
+      "python": 2,
+      "browser": 2,
+      "error": 0.05962162063416421,
+      "pythonCitation": 320,
+      "browserCitation": 320
+    },
+    {
+      "id": 113201,
+      "python": 2,
+      "browser": 2,
+      "error": 0.01760420959346043,
+      "pythonCitation": 8926,
+      "browserCitation": 8926
+    },
+    {
+      "id": 38946,
+      "python": 2,
+      "browser": 2,
+      "error": 0.07785020182106638,
+      "pythonCitation": 9269,
+      "browserCitation": 9269
+    },
+    {
+      "id": 130592,
+      "python": 2,
+      "browser": 2,
+      "error": 0.034358625772083734,
+      "pythonCitation": 4682,
+      "browserCitation": 4682
+    },
+    {
+      "id": 123153,
+      "python": 2,
+      "browser": 2,
+      "error": 0.04823479438469502,
+      "pythonCitation": 1843,
+      "browserCitation": 1843
+    },
+    {
+      "id": 112693,
+      "python": 2,
+      "browser": 2,
+      "error": 0.05646084178704336,
+      "pythonCitation": 4331,
+      "browserCitation": 4331
+    },
+    {
+      "id": 9891,
+      "python": 0,
+      "browser": 0,
+      "error": 0.07457070957530959,
+      "pythonCitation": 9803,
+      "browserCitation": 9803
+    }
+  ],
+  "contrasts": [
+    {
+      "type": "date",
+      "a": "Apollo 11 landed on the Moon in 1969.",
+      "b": "Apollo 11 landed on the Moon in 1970.",
+      "labels": [
+        0,
+        1
+      ],
+      "abstain": [
+        false,
+        false
+      ]
+    },
+    {
+      "type": "number",
+      "a": "Mars has two moons.",
+      "b": "Mars has three moons.",
+      "labels": [
+        0,
+        2
+      ],
+      "abstain": [
+        false,
+        true
+      ]
+    },
+    {
+      "type": "location",
+      "a": "The Taj Mahal was built in Agra, India.",
+      "b": "The Taj Mahal was built in Mumbai, India.",
+      "labels": [
+        0,
+        1
+      ],
+      "abstain": [
+        false,
+        false
+      ]
+    },
+    {
+      "type": "negation",
+      "a": "The Hubble Space Telescope launched in 1990.",
+      "b": "The Hubble Space Telescope never launched.",
+      "labels": [
+        0,
+        1
+      ],
+      "abstain": [
+        false,
+        false
+      ]
+    },
+    {
+      "type": "date",
+      "a": "The James Webb Space Telescope launched in 2021.",
+      "b": "The James Webb Space Telescope launched in 1991.",
+      "labels": [
+        0,
+        1
+      ],
+      "abstain": [
+        false,
+        false
+      ]
+    },
+    {
+      "type": "entity",
+      "a": "Buzz Aldrin landed on the Moon with Neil Armstrong.",
+      "b": "Michael Collins landed on the Moon with Neil Armstrong.",
+      "labels": [
+        0,
+        2
+      ],
+      "abstain": [
+        true,
+        true
+      ]
+    },
+    {
+      "type": "date",
+      "a": "Apollo 8 launched in December 1968.",
+      "b": "Apollo 8 launched in December 1988.",
+      "labels": [
+        0,
+        1
+      ],
+      "abstain": [
+        false,
+        false
+      ]
+    },
+    {
+      "type": "location",
+      "a": "Perseverance landed on Mars.",
+      "b": "Perseverance landed on Venus.",
+      "labels": [
+        0,
+        1
+      ],
+      "abstain": [
+        false,
+        false
+      ]
+    },
+    {
+      "type": "number",
+      "a": "Mars is the fourth planet from the Sun.",
+      "b": "Mars is the sixth planet from the Sun.",
+      "labels": [
+        0,
+        1
+      ],
+      "abstain": [
+        false,
+        false
+      ]
+    },
+    {
+      "type": "negation",
+      "a": "Chandrayaan-3 landed on the Moon.",
+      "b": "Chandrayaan-3 never landed on the Moon.",
+      "labels": [
+        0,
+        1
+      ],
+      "abstain": [
+        false,
+        false
+      ]
+    }
+  ]
+}

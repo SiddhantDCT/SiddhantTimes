@@ -1,159 +1,164 @@
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-from transformers import RobertaTokenizer, RobertaForSequenceClassification
-import torch
-import torch.nn.functional as F
-import re
-import os
+"""Loopback API for reproducible, raw FEVER-archive inference."""
 
-app = Flask(__name__)
-CORS(app)
+import json
+import sys
+import threading
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-MODEL_NAME = "roberta-base"
-FINE_TUNED_PATH = os.getenv("MODEL_PATH", "./model/roberta-liar-finetuned")
+import numpy as np
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from scipy.special import softmax
 
-tokenizer = None
-model = None
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "research"))
+from data import CACHE, LABELS, OUT
+from reader import Reader
+from retrieve import unit
 
-SUSPICIOUS_PATTERNS = [
-    r'\b(BREAKING|EXCLUSIVE|SHOCKING|YOU WON\'T BELIEVE|THEY DON\'T WANT YOU TO KNOW)\b',
-    r'\b(allegedly|reportedly|sources say|insiders claim|anonymous sources)\b',
-    r'\b(100%|absolutely|definitely|guaranteed|proven fact|scientifically proven)\b',
-    r'\b(deep state|fake news|mainstream media|cover-up|conspiracy)\b',
-    r'\b(miracle|cure|secret|banned|censored|suppressed)\b',
-    r'[A-Z]{4,}',
-    r'!{2,}|\?{2,}',
-]
 
-def load_model():
-    global tokenizer, model
-    try:
-        if os.path.exists(FINE_TUNED_PATH):
-            print(f"Loading fine-tuned model from {FINE_TUNED_PATH}")
-            tokenizer = RobertaTokenizer.from_pretrained(FINE_TUNED_PATH)
-            model = RobertaForSequenceClassification.from_pretrained(FINE_TUNED_PATH)
-        else:
-            print(f"Fine-tuned model not found. Loading base {MODEL_NAME} for demo.")
-            tokenizer = RobertaTokenizer.from_pretrained(MODEL_NAME)
-            model = RobertaForSequenceClassification.from_pretrained(
-                MODEL_NAME, num_labels=2
-            )
-        model.eval()
-        print("Model loaded successfully.")
-    except Exception as e:
-        print(f"Error loading model: {e}")
-        raise
+class Query(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    claim: str = Field(min_length=1, max_length=420)
+    exclude: list[int] = Field(default_factory=list, max_length=32)
 
-def split_into_sentences(text):
-    sentences = re.split(r'(?<=[.!?])\s+', text.strip())
-    return [s.strip() for s in sentences if len(s.strip()) > 10]
 
-def highlight_suspicious_sentences(text):
-    sentences = split_into_sentences(text)
-    flagged = []
-    for sentence in sentences:
-        score = 0
-        matched_patterns = []
-        for pattern in SUSPICIOUS_PATTERNS:
-            matches = re.findall(pattern, sentence, re.IGNORECASE)
-            if matches:
-                score += len(matches)
-                matched_patterns.extend(matches)
-        if score > 0:
-            flagged.append({
-                "sentence": sentence,
-                "suspicion_score": min(score / 3.0, 1.0),
-                "triggers": list(set(matched_patterns))
-            })
-    return flagged
+class Archive:
+    def __init__(self):
+        for file in ["dense.onnx", "dense.json", "nli.onnx", "nli.json"]:
+            if not (CACHE / file).is_file():
+                raise RuntimeError(
+                    "Missing verified model assets. Run python research/runtime.py"
+                )
+        self.model = Reader()
+        self.w = np.array(json.loads((OUT / "ranker.json").read_text()))
+        self.vectors = unit(
+            np.fromfile(OUT / "index.bin", dtype=np.int8)
+            .reshape(len(self.model.docs), 384)
+            .astype("float32")
+        )
+        self.gate = threading.Lock()
 
-def predict(text):
-    if tokenizer is None or model is None:
-        load_model()
+    def verify(self, query):
+        q = query.claim
+        if any(i < 0 or i >= len(self.vectors) for i in query.exclude):
+            raise HTTPException(422, "Unknown archive passage")
+        lexical = self.model.index.score([q])[0]
+        dense = self.vectors @ self.model.encoder.encode([q])[0]
+        score = 0.48 * lexical + 0.52 * dense
+        score[query.exclude] = -np.inf
+        ids = np.argsort(-score, kind="stable")[:3]
+        if score[ids[0]] < 0.18:
+            return dict(prediction=None, reason="No close passage", passages=[])
+        paragraphs = [self.model.docs[i] for i in ids]
+        values = np.stack([lexical[ids], dense[ids]], -1)
+        res = self.model.compare([q], [paragraphs], values[None])
+        margins = res["logits"][0, :, :2] - res["logits"][0, :, 2:]
+        ranks = (
+            np.column_stack([res["features"][0, :, 384:], margins, margins.max(1)])
+            @ self.w
+        )
+        probs = res["combined"][0]
+        return dict(
+            prediction=LABELS[probs.argmax()],
+            scores=dict(zip(LABELS, probs.tolist())),
+            citation_id=int(ids[ranks.argmax()]),
+            model_lead_id=int(ids[res["lead"][0]]),
+            passages=[
+                dict(
+                    id=int(ids[k]),
+                    title=paragraphs[k][0],
+                    text=paragraphs[k][1],
+                    sentence=paragraphs[k][2],
+                    bm25=float(values[k, 0]),
+                    cosine=float(values[k, 1]),
+                    rank=float(ranks[k]),
+                    stance=dict(zip(LABELS, softmax(res["second"][0, k]).tolist())),
+                )
+                for k in np.argsort(-ranks)
+            ],
+        )
 
-    inputs = tokenizer(
-        text,
-        return_tensors="pt",
-        truncation=True,
-        max_length=512,
-        padding=True
-    )
 
-    with torch.no_grad():
-        outputs = model(**inputs)
-        logits = outputs.logits
-        probs = F.softmax(logits, dim=-1)
+@asynccontextmanager
+async def lifespan(app):
+    app.state.reader = Archive()
+    yield
+    del app.state.reader
 
-    fake_prob = probs[0][1].item()
-    real_prob = probs[0][0].item()
 
-    label = "FAKE" if fake_prob > 0.5 else "REAL"
-    confidence = max(fake_prob, real_prob)
+app = FastAPI(
+    title="Siddhant Times · Research API",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+)
 
+
+@app.middleware("http")
+async def security(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/api/health")
+def health():
     return {
-        "label": label,
-        "confidence": round(confidence * 100, 2),
-        "fake_probability": round(fake_prob * 100, 2),
-        "real_probability": round(real_prob * 100, 2),
+        "status": "ok",
+        "passages": len(app.state.reader.vectors),
+        "scope": "FEVER archive",
     }
 
-@app.route("/health", methods=["GET"])
-def health():
-    return jsonify({"status": "operational", "model": MODEL_NAME})
 
-@app.route("/analyze", methods=["POST"])
-def analyze():
-    data = request.get_json()
-    if not data or "text" not in data:
-        return jsonify({"error": "Missing 'text' field in request body"}), 400
-
-    text = data["text"].strip()
-    if len(text) < 10:
-        return jsonify({"error": "Text too short for analysis"}), 400
-    if len(text) > 5000:
-        return jsonify({"error": "Text exceeds 5000 character limit"}), 400
-
+@app.post(
+    "/api/verify",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": Query.model_json_schema()}},
+        }
+    },
+)
+async def verify(request: Request):
+    """Top three archive passages with raw model scores. Exclude IDs to repeat a search."""
+    if (
+        request.headers.get("content-type", "").split(";")[0].strip().lower()
+        != "application/json"
+    ):
+        raise HTTPException(415, "Expected application/json")
+    if request.headers.get("sec-fetch-site") in ("cross-site", "same-site"):
+        raise HTTPException(403, "Cross-origin request denied")
+    body = bytearray()
+    async for part in request.stream():
+        if len(body) + len(part) > 8192:
+            raise HTTPException(413, "Input too large")
+        body.extend(part)
     try:
-        prediction = predict(text)
-        suspicious = highlight_suspicious_sentences(text)
-        sentences = split_into_sentences(text)
+        query = Query.model_validate_json(bytes(body))
+    except ValidationError:
+        raise HTTPException(
+            422, "Send a claim of 1–420 characters with up to 32 excluded passage IDs"
+        ) from None
+    from starlette.concurrency import run_in_threadpool
 
-        return jsonify({
-            "verdict": prediction["label"],
-            "confidence": prediction["confidence"],
-            "fake_probability": prediction["fake_probability"],
-            "real_probability": prediction["real_probability"],
-            "suspicious_sentences": suspicious,
-            "sentence_count": len(sentences),
-            "word_count": len(text.split()),
-            "model": "RoBERTa fine-tuned on LIAR dataset",
-            "f1_score": 89.2
-        })
-    except Exception as e:
-        return jsonify({"error": f"Analysis failed: {str(e)}"}), 500
+    reader = app.state.reader
+    if not reader.gate.acquire(blocking=False):
+        raise HTTPException(429, "Busy, retry shortly", headers={"Retry-After": "2"})
 
-@app.route("/batch", methods=["POST"])
-def batch_analyze():
-    data = request.get_json()
-    if not data or "texts" not in data:
-        return jsonify({"error": "Missing 'texts' array in request body"}), 400
-
-    texts = data["texts"]
-    if not isinstance(texts, list) or len(texts) == 0:
-        return jsonify({"error": "'texts' must be a non-empty array"}), 400
-    if len(texts) > 10:
-        return jsonify({"error": "Maximum 10 texts per batch"}), 400
-
-    results = []
-    for text in texts:
+    def infer():
         try:
-            prediction = predict(text)
-            results.append({"text": text[:100] + "...", **prediction})
-        except Exception as e:
-            results.append({"text": text[:100] + "...", "error": str(e)})
+            return reader.verify(query)
+        finally:
+            reader.gate.release()
 
-    return jsonify({"results": results})
+    return await run_in_threadpool(infer)
 
-if __name__ == "__main__":
-    load_model()
-    app.run(debug=False, host="0.0.0.0", port=5000)
+
+app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="desk")

@@ -1,12 +1,13 @@
 """Fit a two-reader stack on validation only and compare on the same test queries."""
 
 import json
+
 import numpy as np
-from sklearn.linear_model import LogisticRegression
-from scipy.special import softmax
 from data import CACHE, OUT
-from train import pool, summary
 from evaluate import scores
+from scipy.special import softmax
+from sklearn.linear_model import LogisticRegression
+from train import pool, summary
 
 
 def main():

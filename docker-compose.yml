@@ -1,23 +1,10 @@
-version: "3.9"
 services:
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+  desk:
+    build: .
     ports:
-      - "5000:5000"
-    volumes:
-      - ./backend/model:/app/model
-    environment:
-      - MODEL_PATH=/app/model/roberta-liar-finetuned
-    restart: unless-stopped
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    ports:
-      - "3000:80"
-    depends_on:
-      - backend
-    restart: unless-stopped
+      - "127.0.0.1:8096:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

@@ -1,9 +1,13 @@
 """Assemble deterministic browser assets. Uses the official ORT distribution."""
 
+import hashlib
+import shutil
+import tarfile
+import urllib.request
 from pathlib import Path
-import tarfile, shutil, urllib.request, hashlib
+
 from data import fetch
-from export import deploy_encoder, ROOT
+from export import ROOT, deploy_encoder
 
 
 def prepare():
@@ -20,9 +24,10 @@ def prepare():
     ]
     tarball = "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.22.0.tgz"
     if any(not (dist / key).exists() for key in files):
-        with urllib.request.urlopen(tarball) as src, tarfile.open(
-            fileobj=src, mode="r|gz"
-        ) as tar:
+        with (
+            urllib.request.urlopen(tarball, timeout=90) as src,
+            tarfile.open(fileobj=src, mode="r|gz") as tar,
+        ):
             for item in tar:
                 if item.name in ["package/dist/" + f for f in files]:
                     (dist / Path(item.name).name).write_bytes(

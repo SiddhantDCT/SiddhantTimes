@@ -1,10 +1,13 @@
 """Closed-corpus retrieval, then cross-encoding with frozen MiniLM."""
 
+import json
+import re
+import unicodedata
 from collections import Counter
-import re, json, unicodedata
+
 import numpy as np
-from scipy.sparse import csr_matrix
 from embed import CACHE, Encoder, passage, quantize
+from scipy.sparse import csr_matrix
 
 STOP = set(
     "a an the of for or and from with by is was were be are to that has have had as at it on in its his her he she this into their been being they who which s did do does".split()

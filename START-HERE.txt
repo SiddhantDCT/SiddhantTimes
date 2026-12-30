@@ -1,0 +1,21 @@
+THE SIDDHANT TIMES  /  OFFLINE EDITION
+
+Extract the whole zip. Choose one launch method.
+
+1. Chrome or Edge, no Python required
+   Go to chrome://extensions or edge://extensions, enable Developer mode,
+   choose Load unpacked, then select the extracted desk folder.
+   Click the extension in the browser toolbar to open the app.
+   Or select text on a website and right-click to open a check in a new tab.
+
+2. Local web app, with Python 3 installed
+   Open a terminal in this extracted directory and run python launch.py
+   (on macOS or Linux use python3 launch.py).
+   Open http://127.0.0.1:8096 in a current desktop browser.
+   Press Ctrl+C in the terminal to stop. Direct file:// links cannot run workers.
+
+Check the sample claim. Then choose Test a change and replace 1969 with 1970.
+Explore Benchmarks for recorded results and failure cases. The corpus is fixed.
+Every model is included in the desk folder. Opening links to publishers needs internet.
+Use of a shared browser profile exposes saved notebook entries to other users of that profile.
+See desk/licenses/SOURCES.md for attribution and licenses.

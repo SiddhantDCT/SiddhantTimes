@@ -1,6 +1,14 @@
 """Pinned data, disjoint queries and fixed retrieval candidates."""
 
-import hashlib, json, random, re, unicodedata, urllib.request
+import hashlib
+import http.client
+import json
+import random
+import re
+import shutil
+import time
+import unicodedata
+import urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -36,14 +44,33 @@ FILES = {
 LABELS = ["SUPPORTS", "REFUTES", "NOT ENOUGH INFO"]
 
 
+def download(url, path, sha):
+    """Publish only a complete, pinned artifact, even after an interrupted fetch."""
+    temp = path.with_name(path.name + ".part")
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=90) as src, temp.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
+            with temp.open("rb") as downloaded:
+                checksum = hashlib.file_digest(downloaded, "sha256").hexdigest()
+            if checksum != sha:
+                raise ValueError("Bad checksum for " + path.name)
+            temp.replace(path)
+            return
+        except (OSError, http.client.HTTPException):
+            if attempt == 2:
+                raise
+            time.sleep(2 ** (attempt + 1))
+        finally:
+            temp.unlink(missing_ok=True)
+
+
 def fetch(name):
     url, sha = FILES[name]
     path = CACHE / name
     if not path.exists():
-        temp = path.with_suffix(".part")
-        urllib.request.urlretrieve(url, temp)
-        temp.replace(path)
-    if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+        download(url, path, sha)
+    elif hashlib.sha256(path.read_bytes()).hexdigest() != sha:
         raise ValueError("Bad checksum for " + name)
     return path
 

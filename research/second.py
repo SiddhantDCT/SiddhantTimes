@@ -1,10 +1,12 @@
 """Independent cross-encoder challenger. Never train on evaluation claims."""
 
+import json
+import time
+
 import numpy as np
 import onnxruntime as ort
-import json, time
-from tokenizers import Tokenizer
 from data import CACHE, fetch
+from tokenizers import Tokenizer
 
 
 def infer():

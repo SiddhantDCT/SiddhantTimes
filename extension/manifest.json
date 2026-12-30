@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "The Siddhant Times • Evidence desk",
+  "description": "Select English text to check against a local archive. Claims and model inference stay on your device.",
+  "version": "2.0.0",
+  "permissions": ["contextMenus", "storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open the evidence desk" },
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none';" }
+}
