@@ -108,6 +108,7 @@ async function verify(q, config, custom) {
     h.stance = softmax(deep ? h.second : h.logits)
   })
   const score = decide(picks, queryIndex.W, deep)
+  if (deep) score.compact = decide(picks, queryIndex.W).probability
   const peak = Math.max(...score.probability)
   const citation = picks.reduce((j, h, i) => (h.rank > picks[j].rank ? i : j), 0)
   const lead = picks[citation]
@@ -144,6 +145,18 @@ self.onmessage = async ({ data }) => {
     const v = extra.length ? await encode(extra.map((x) => [passage(x.p)])) : []
     const sources = extra.map((x, i) => ({ ...x, v: v[i] }))
     const results = []
+    if (data.omit) {
+      // Rerun the full pipeline for each exclusion. Quantization depends on the batch.
+      const [claim] = data.queries
+      for (const id of data.omit) {
+        notify('Testing passage ' + (results.length + 1) + ' of ' + data.omit.length)
+        const removed = [...data.config.removed, id]
+        const result = await verify(claim, { ...data.config, removed }, sources)
+        results.push({ omitted: id, result })
+      }
+      postMessage({ trials: results })
+      return
+    }
     for (const q of data.queries) {
       notify('Comparing evidence · Claim ' + (results.length + 1) + ' of ' + data.queries.length)
       results.push(await verify(q, data.config, sources))

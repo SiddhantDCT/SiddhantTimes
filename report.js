@@ -1,3 +1,4 @@
+import { timeline } from './years.js'
 import {
   esc,
   icon,
@@ -65,6 +66,28 @@ function comparison(before, after) {
     )
     .join('')}</div>`
 }
+export function sensitivity(r, print = false) {
+  if (!r.trials) return ''
+  const baseline = maxIndex(r.probability)
+  const changed = r.trials.filter((t) => resultLabel(t.result) !== resultLabel(r)).length
+  const rows = r.trials
+    .map(({ omitted, result }, i) => {
+      const hit = r.hits.find((h) => h.id === omitted)
+      const delta = result.probability
+        ? 100 * (result.probability[baseline] - r.probability[baseline])
+        : null
+      const shift =
+        delta === null ? 'No close passage' : (delta > 0 ? '+' : '') + delta.toFixed(1) + ' pp'
+      return `<div class="trial"><div><small class="label">Without · Ref. ${esc(omitted)}</small>
+    <h3>${esc(hit.p[0])}</h3>${badge(resultLabel(result))}</div>
+    <div><strong>${shift}</strong>${print ? '' : act('trial', 'Inspect', 'chevron-right', 'textbtn', i)}</div></div>`
+    })
+    .join('')
+  return `<section class="sensitivity" ${print ? '' : 'id="sensitivity" tabindex="-1"'}>
+    <div class="kicker">Evidence sensitivity</div>
+    <h2>${changed} of ${r.trials.length} removals changed the verdict</h2>
+    <p class="small">Each test removes one passage and searches again. Changes are in percentage points for the original top class, ${labels[baseline].toLowerCase()}. Other passages from the same source can remain.</p>${rows}</section>`
+}
 export function renderReport(state) {
   const { run, active, selected } = state
   const { results, config, time } = run
@@ -75,7 +98,7 @@ export function renderReport(state) {
   const before = run.previous ?? (run.pair ? results[0] : null)
   const prev = before && before !== r ? comparison(before, r) : ''
   return `<div class="toolbar row"><div class="flex">${act('home', 'New check', 'plus')}
- <span class="label">${config.deep ? 'Combined' : 'Compact'} · ${(time / 1000).toFixed(1)} s · ${esc(config.scope === 'private' ? 'Personal sources' : config.scope === 'benchmark' ? 'FEVER archive' : 'All sources')}${config.cutoff ? ' · through ' + esc(config.cutoff) : ''}</span></div>
+ <span class="label">${config.deep ? 'Combined' : 'Compact'} · ${time == null ? 'Removal test' : (time / 1000).toFixed(1) + ' s'} · ${esc(config.scope === 'private' ? 'Personal sources' : config.scope === 'benchmark' ? 'FEVER archive' : 'All sources')}${config.cutoff ? ' · through ' + esc(config.cutoff) : ''}</span></div>
  <div class="flex">${act('save', 'Save', 'bookmark')}${act('download', 'JSON', 'download')}${act('print', 'Print / PDF', 'file-text')}</div></div>
  <div class="printOnly"><h2>The Siddhant Times</h2>Investigation report · ${esc(run.created)}</div>
  ${run.article ? `<details class="articleText"><summary>Read the submitted article</summary><p>${run.article.map((a) => (a.query != null ? `<button data-act="claim" data-id="${a.query}" class="line tone${resultLabel(results[a.query])}">${esc(a.s)}</button>` : esc(a.s))).join(' ')}</p></details>` : ''}
@@ -96,6 +119,17 @@ export function renderReport(state) {
  ${config.removed.length ? act('reset', 'Restore passages (' + config.removed.length + ')', 'rotate-ccw', 'btn') : ''}</div>
  ${config.removed.length ? `<p class="small">Excluded · ${config.removed.map(esc).join(', ')}. Other passages from the same publication can still appear.</p>` : ''}
  ${run.parent ? act('backrun', 'Return to previous report', 'history') : ''}
+ ${r.hits.length && !r.trials ? act('stress', 'Test each passage', 'flask-conical', 'btn stress') : ''}
+ ${sensitivity(r)}
+ ${
+   r.compact
+     ? `<details class="secondOpinion"><summary>Reader comparison · ${maxIndex(r.compact) === maxIndex(r.probability) ? 'Agree' : 'Disagree'}</summary>
+ <p class="small">Both readers score the same passages before review rules. The full model includes the compact reader’s features.</p>
+ <p class="label">Compact · ${labels[maxIndex(r.compact)]}</p>${probabilities(r.compact)}
+ <p class="label">Combined · ${labels[maxIndex(r.probability)]}</p>${probabilities(r.probability)}</details>`
+     : ''
+ }
+ ${timeline(r.q, r.hits)}
  <details class="how"><summary>How to read this result</summary>
  <p>“Insufficient evidence” is a model class or an empty search. “Needs review” is a separate safety threshold. A contradiction in a low-relevance passage can be a mismatch. Inspect the citations before drawing a conclusion.</p>
  <p>Removing a passage repeats retrieval and scoring, allowing a new passage into the top three. This measures sensitivity to one input.</p><a class="out" href="#method">Read the method</a></details>
@@ -110,5 +144,5 @@ export function renderReport(state) {
      : `<p class="empty">No close passage. Try a more specific claim or paste a source in a new check.</p>`
  }
  </section></div>
- <section class="printOnly">${results.map((a, i) => `<h2>${i + 1}. ${esc(a.q)}</h2><p>${labels[resultLabel(a)]}</p>${a.hits.map((h) => `<h3>${esc(h.p[0])}</h3><p>${esc(h.p[1])}</p><p>${esc(sourceTag(h.p))} ${sourceLink(h.p)}</p>`).join('')}`).join('')}</section>`
+ <section class="printOnly">${results.map((a, i) => `<h2>${i + 1}. ${esc(a.q)}</h2><p>${labels[resultLabel(a)]}</p>${sensitivity(a, true)}${a.hits.map((h) => `<h3>${esc(h.p[0])}</h3><p>${esc(h.p[1])}</p><p>${esc(sourceTag(h.p))} ${sourceLink(h.p)}</p>`).join('')}`).join('')}</section>`
 }

@@ -1,3 +1,4 @@
+import { replaceYear } from './years.js'
 import {
   $,
   esc,
@@ -15,6 +16,7 @@ import {
   sentences,
   pct,
 } from './common.js'
+import { blindReview } from './review.js'
 import { art } from './art.js'
 import { renderReport } from './report.js'
 import { research, explore, filterAudit, inspect, method } from './research.js'
@@ -114,6 +116,9 @@ function desk() {
  <span class="small">${type} ↗</span></button>`,
    )
    .join('')}</div>
+ <section class="challengeStrip"><div><span class="kicker">Blind review</span>
+ <h2>Can you catch the reader’s mistakes?</h2><p>We’ll show you three passages. Make your call, then compare it with the model and the annotation.</p></div>
+ <a class="btn dark" href="#review/85066">Review a claim ${icon('chevron-right')}</a></section>
  ${s.run ? act('last', 'Reopen last investigation', 'history', 'btn last') : ''}`
 }
 function settings() {
@@ -218,7 +223,7 @@ function run(queries, config = currentConfig(), extra = {}) {
   }
   stop()
   modal(
-    'Checking the record',
+    extra.omit ? 'Testing evidence sensitivity' : 'Checking the record',
     `<div class="progress"></div><p role="status" id="progress">Preparing the reader…</p><p class="small">Your text stays in this browser. The first run loads the model weights. Large downloads can take a minute.</p>${act('cancel', 'Cancel', 'x', 'btn')}`,
   )
   const start = performance.now()
@@ -226,7 +231,7 @@ function run(queries, config = currentConfig(), extra = {}) {
     stop()
     modal(
       'Reader unavailable',
-      `<p>${esc(text)}</p><p class="small">Check the model installation or try the smaller reader. No prediction was made.</p>${config.deep ? act('retry', 'Try compact', 'layers', 'btn') : ''}`,
+      `<p>${esc(text)}</p><p class="small">Check the model installation or try the smaller reader. No prediction was made.</p>${config.deep && !extra.omit ? act('retry', 'Try compact', 'layers', 'btn') : ''}`,
     )
     const retry = $('[data-act=retry]')
     if (retry) retry.onclick = () => run(queries, { ...config, deep: false }, extra)
@@ -248,6 +253,13 @@ function run(queries, config = currentConfig(), extra = {}) {
       if (data.error) return failure(data.error)
       ongoing = null
       dialog.close()
+      if (data.trials) {
+        const results = s.run.results.map((r, i) => (i === s.active ? { ...r, trials: data.trials } : r))
+        s.run = { ...s.run, results, created: new Date().toISOString() }
+        showReport()
+        $('#sensitivity').focus()
+        return
+      }
       const { parent, ...details } = extra
       s.run = {
         results: data.results,
@@ -264,7 +276,7 @@ function run(queries, config = currentConfig(), extra = {}) {
       s.selected = null
       go('report')
     }
-    worker.postMessage({ queries, config })
+    worker.postMessage({ queries, config, omit: extra.omit })
   } catch (e) {
     failure(e.message)
   }
@@ -352,9 +364,11 @@ async function route() {
   stop()
   dialog.close()
   view = location.hash.slice(1) || 'desk'
+  const reviewId = view.startsWith('review/') ? view.slice(7) : null
+  if (reviewId !== null) view = 'review'
   if (view === 'report' && !s.run) view = 'desk'
   document.querySelectorAll('nav a').forEach((a) => {
-    if (a.hash === '#' + ({ audit: 'research', report: 'desk' }[view] || view))
+    if (a.hash === '#' + ({ audit: 'research', report: 'desk', review: 'research' }[view] || view))
       a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
   })
@@ -374,8 +388,12 @@ async function route() {
         find()
       }
     } else if (view === 'saved') main.innerHTML = shelf()
-    else if (view === 'research' || view === 'audit') {
-      const page = await (view === 'research' ? research() : explore())
+    else if (view === 'research' || view === 'audit' || view === 'review') {
+      const page = await (view === 'research'
+        ? research()
+        : view === 'review'
+          ? blindReview(reviewId)
+          : explore())
       if (id !== routeId) return
       main.innerHTML = page.html
       page.bind()
@@ -490,6 +508,29 @@ const action = {
     s.graph = el.dataset.id === 'graph'
     showReport()
   },
+  stress: () => {
+    const r = s.run.results[s.active]
+    run([r.q], s.run.config, { omit: r.hits.map((h) => h.id) })
+  },
+  trial: (i) => {
+    const parent = s.run,
+      previous = parent.results[s.active]
+    const { omitted, result } = previous.trials[i]
+    const config = { ...parent.config, removed: [...parent.config.removed, omitted] }
+    const { trials, ...baseline } = previous
+    s.run = {
+      results: [result],
+      config,
+      created: new Date().toISOString(),
+      time: null,
+      parent,
+      parentIndex: s.active,
+      previous: baseline,
+    }
+    s.active = 0
+    s.selected = null
+    go('report')
+  },
   remove: (i) => rerun({ removed: [...s.run.config.removed, s.run.results[s.active].hits[i].id] }),
   reset: () => rerun({ removed: [] }),
   model: () => rerun({ deep: !s.run.config.deep }),
@@ -498,6 +539,16 @@ const action = {
     s.run = s.run.parent
     s.selected = null
     go('report')
+  },
+  locate: (i) => {
+    action.hit(i)
+    $('.sheet').scrollIntoView({ block: 'center' })
+  },
+  tryYear: (_, el) => {
+    const draft = replaceYear(s.run.results[s.active].q, el.dataset.id)
+    action.alter()
+    $('#changed').value = draft
+    $('#changed').select()
   },
   alter: () => {
     modal(

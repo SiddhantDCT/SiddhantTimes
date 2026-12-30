@@ -1652,3 +1652,200 @@ td:first-child {
     content: ' (' attr(href) ')';
   }
 }
+
+.challengeStrip,
+.sensitivity,
+.budget {
+  margin: 36px 0 10px;
+  border-block: 1px solid var(--ink);
+  padding: 28px clamp(16px, 3vw, 38px);
+  background: var(--white);
+}
+.challengeStrip,
+.trial,
+.answerRow,
+.queue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.challengeStrip {
+  border-top: 4px double var(--ink);
+  gap: 22px;
+}
+.challengeStrip h2,
+.sensitivity h2 {
+  margin: 14px 0 9px;
+}
+.challengeStrip p {
+  max-width: 63ch;
+  color: var(--muted);
+}
+.challengeStrip .btn {
+  text-decoration: none;
+}
+.secondOpinion,
+.exercise #answer:not(:empty) {
+  border-top: 1px solid var(--rule);
+  margin-top: 20px;
+  padding: 15px 0;
+}
+.secondOpinion p,
+.exercise p {
+  margin: 15px 0;
+}
+.exercise h3 {
+  margin: 10px 0;
+}
+.exercise #answer:not(:empty) h2 {
+  margin-bottom: 14px;
+}
+.exercise .entry p {
+  font:
+    1.2rem/1.5 Display,
+    serif;
+}
+.exercise h1,
+.exercise h3,
+.exercise p,
+.trial h3 {
+  overflow-wrap: anywhere;
+}
+.exercise #answer,
+.sensitivity {
+  scroll-margin-top: 18px;
+}
+.answerRow,
+.trial,
+.queue {
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+.trial h3 {
+  font-size: 1.32rem;
+  margin: 6px 0;
+}
+.trial > div:last-child {
+  display: grid;
+  gap: 3px;
+}
+.trial strong {
+  font: var(--mono);
+}
+.sensitivity p {
+  margin: 0 0 20px;
+}
+.stress {
+  margin-block: 15px 0;
+}
+.budget {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 5%;
+  margin-bottom: 26px;
+}
+.budget p {
+  margin: 12px 0;
+}
+.budget select {
+  display: block;
+  max-width: 100%;
+  margin-bottom: 18px;
+}
+#queues {
+  font-size: 0.93rem;
+}
+#queues > b {
+  display: block;
+  padding-bottom: 12px;
+}
+.queue {
+  gap: 4px 14px;
+}
+.confidence {
+  --series: var(--green);
+}
+.agreement {
+  --series: var(--red);
+}
+.stability {
+  --series: var(--ink);
+}
+.queue span::before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  margin-right: 9px;
+  vertical-align: middle;
+  border-top: 3px solid var(--series);
+}
+.queue.agreement span::before {
+  border-top-style: dashed;
+}
+.queue.stability span::before {
+  border-top-style: dotted;
+}
+#riskGraph svg {
+  width: 100%;
+  overflow: visible;
+}
+#riskGraph text {
+  font:
+    12px Mono,
+    monospace;
+  fill: var(--ink);
+}
+@media (max-width: 850px) {
+  .budget {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .exercise {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .exercise .flex {
+    flex-wrap: wrap;
+  }
+  #practiceMode {
+    max-width: 100%;
+    width: 100%;
+  }
+  .sensitivity {
+    padding: 19px 12px;
+  }
+}
+.yearRow {
+  border-left: 2px solid var(--rule);
+  padding: 8px 0 14px 18px;
+  overflow-wrap: anywhere;
+}
+.yearRow p {
+  font:
+    1.1rem/1.35 Display,
+    serif;
+  margin: 8px 0;
+}
+.yearRow .textbtn {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.yearRow .label {
+  color: var(--red);
+}
+.reviewToolbar .flex {
+  min-width: 0;
+}
+@media (min-width: 851px) {
+  #practiceMode {
+    width: auto;
+  }
+}
+@media (max-width: 850px) {
+  .reviewToolbar .flex {
+    width: 100%;
+  }
+}

@@ -1,3 +1,4 @@
+import { reviewPanel, bindBudget } from './review.js'
 import {
   $,
   esc,
@@ -21,8 +22,8 @@ const matrix = (m) =>
   `<div class="matrix"><span>Gold ↓ &nbsp; Predicted →</span><b>Support</b><b>Refute</b><b>Unknown</b>${m.map((row, y) => `<b>${['Support', 'Refute', 'Unknown'][y]}</b>${row.map((n, j) => `<a href="#audit" class="${y === j ? 'correct' : 'incorrect'}" data-cell="${y}${j}" title="Explore these predictions">${n.toLocaleString('en-US')}</a>`).join('')}`).join('')}</div>`
 let cell = ''
 export async function research() {
-  const [r, k, t, rows, transfer, replay] = await Promise.all(
-    ['report', 'ranking-report', 'triage-report', 'audit', 'transfer', 'replay'].map((x) =>
+  const [r, k, t, rows, transfer, replay, review] = await Promise.all(
+    ['report', 'ranking-report', 'triage-report', 'audit', 'transfer', 'replay', 'review'].map((x) =>
       json('data/' + x),
     ),
   )
@@ -43,7 +44,7 @@ export async function research() {
     ]
       .map(([l, v]) => `<div><span class="label">${l}</span><strong>${v}</strong></div>`)
       .join('')}</div>
- <div class="row wrap"><a href="#audit" class="btn red">${icon('file-search')} Inspect all 6,000 predictions</a><a href="data/audit.json" class="out" download>Download raw audit ↓</a></div>
+ <div class="row wrap"><a href="#audit" class="btn red">${icon('file-search')} Inspect all 6,000 predictions</a><a href="data/audit.json" class="out" download>Download raw audit ↓</a><a href="#review/85066" class="textbtn">Try blind review ↗</a></div>
  <div class="columns"><section>${part('01', 'Which reader wins?')}
  ${table(['Method', 'Accuracy', 'Macro F1', 'ECE'], [metrics('Claim only', r.claim_only), metrics('Compact', r.system), metrics('NLI on first passage', r.nli_only), metrics('Combined', r.deep)])}
  <p>Each class has 2,000 test claims. Combined accuracy has a 95% page-cluster bootstrap interval of ${k.accuracy_ci.map((v) => pct(v)).join('–')}. ECE is the weighted absolute gap between confidence and accuracy across ten bins. Lower is better.</p>
@@ -102,10 +103,13 @@ export async function research() {
    ]),
  )}</details>
  <p>Browser replay matched ${replay.labelAgreement}/${replay.n} saved Python labels and ${replay.citationAgreement}/${replay.n} first citations in Chromium ${esc(replay.browser)}. The largest absolute score difference was ${replay.maxDiff.toFixed(3)}. Device, tokenizer and batching differences can change a decision.</p>
+ ${part('09', 'The cost of a wrong call')}
+ ${reviewPanel()}
  <div class="flex"><a class="out" href="#method">Read the method ↗</a><a class="out" href="data/report.json" download>Evaluation data ↓</a><a class="out" href="data/ranking-report.json" download>Ranking data ↓</a><a class="out" href="data/transfer.json" download>Transfer data ↓</a></div>`
   return {
     html,
     bind() {
+      bindBudget(review)
       const slider = $('#threshold')
       slider.oninput = () => {
         const cutoff = +slider.value / 100
@@ -137,7 +141,7 @@ export async function explore() {
       'Each row pairs the combined model’s frozen test output with the annotated label. Select a row to inspect its evidence, then rerun it on your device.',
     ) +
     `<a class="out" href="#research">← Benchmarks</a>
- <div class="auditFilter"><input type="search" id="query" aria-label="Search claims" placeholder="Search claims or ID…" maxlength="100"><select aria-label="Result filter" id="result"><option value="">All predictions</option><option value="error">Errors only</option><option value="flip">Changed after removal</option><option value="rescued">Citation recovered</option><option value="lost">Citation lost</option>${cell ? `<option value="${cell}" selected>${labels[+cell[0]]} → ${labels[+cell[1]]}</option>` : ''}</select></div>
+ <div class="auditFilter"><input type="search" id="query" aria-label="Search claims" placeholder="Search claims or ID…" maxlength="100"><select aria-label="Result filter" id="result"><option value="">All predictions</option><option value="error">Errors only</option><option value="confident">Errors at 90% or higher</option><option value="disagree">Readers disagree</option><option value="flip">Changed after removal</option><option value="rescued">Citation recovered</option><option value="lost">Citation lost</option>${cell ? `<option value="${cell}" selected>${labels[+cell[0]]} → ${labels[+cell[1]]}</option>` : ''}</select></div>
  <div id="auditRows"></div>`
   return {
     html,
@@ -160,15 +164,19 @@ export function filterAudit(delta) {
       return (
         (!q || a[1].toLowerCase().includes(q) || String(a[0]) === q) &&
         (!f ||
-          (f === 'error'
-            ? a[2] !== p
-            : f === 'flip'
-              ? p !== a[9]
-              : f === 'rescued'
-                ? !orig && now
-                : f === 'lost'
-                  ? orig && !now
-                  : f === '' + a[2] + p))
+          (f === 'confident'
+            ? a[2] !== p && Math.max(...a[8]) >= 0.9
+            : f === 'disagree'
+              ? maxIndex(a[5]) !== p
+              : f === 'error'
+                ? a[2] !== p
+                : f === 'flip'
+                  ? p !== a[9]
+                  : f === 'rescued'
+                    ? !orig && now
+                    : f === 'lost'
+                      ? orig && !now
+                      : f === '' + a[2] + p))
       )
     })
   offset = delta ? offset + delta * 12 : 0
@@ -190,6 +198,7 @@ export function inspect(i) {
     'Test claim ' + a[0],
     `<h3>${esc(a[1])}</h3><p>Gold · ${labels[a[2]]}<br>After removing the NLI lead · ${labels[a[9]]}</p>${probabilities(p)}
  ${act('replay', 'Rerun with full reader', 'rotate-ccw', 'btn red', a[1])}
+ <a class="out" href="#review/${a[0]}">Open shareable challenge ↗</a>
  <p class="small">Downloads model files on first use. A browser replay can produce a different label. The replay uses only the benchmark archive.</p>
  ${[...new Set([...ranks[i], ...a[3]])].map((id) => `<article class="entry"><b>${esc(docs[id][0])}</b> ${sourceLink(docs[id])}<br><small class="eyebrow">${[a[3].includes(id) ? 'Annotated' : '', ranks[i][0] === id ? 'Top citation' : '', a[7] === id ? 'NLI lead' : ''].filter(Boolean).join(' · ')}</small><p>${esc(docs[id][1])}</p></article>`).join('')}`,
   )
@@ -206,6 +215,7 @@ export function method() {
  <h2>02. Retrieve</h2><p>BM25 measures lexical overlap. MiniLM encodes semantic similarity. Their weighted scores select three passages. A pairwise ranking model chooses the first citation independently of the verdict.</p>
  <h2>03. Compare</h2><p>Three small neural classifiers use MiniLM features and word, number and date comparisons. Full mode also runs a frozen cross-encoder for natural language inference. A logistic layer fitted on validation data combines the signals. Inspecting only the top citation may miss a disagreement.</p>
  <h2>04. Challenge</h2><p>Change a name, number or date. Remove a passage and observe whether another takes its place. Scores below 60%, weak matches and strong conflicts trigger review. This guard is separate from the raw <a href="#research">benchmark measurements</a>.</p>
+ <h2>05. Review</h2><p>Test each passage repeats retrieval once per exclusion. A changed verdict can come from an added passage, a lost passage, or a review rule. A stable verdict can still be wrong. Blind review shows the archived top three before revealing the answer.</p>
  <h2>Limits and privacy</h2><p>Claims and pasted sources stay on this device. The notebook stores unencrypted data in this browser. Other apps on the same web origin can read it. Use the offline edition for sensitive material. Even a high score can be wrong. Check primary sources, especially on current events or high-stakes topics.</p>
  <h2>Credits</h2><p>FEVER via CopenLU, Wikipedia contributors, CheckThat! and CLIMATE-FEVER. Editorial summaries link to their sources. The astronaut collage is a generated illustration. <a target="_blank" rel="noopener" href="licenses/SOURCES.md">Data, models and licenses ↗</a></p></div>`
   )
