@@ -1,0 +1,39 @@
+{
+  "training_claims": 2000,
+  "comparisons": 3758,
+  "queries": 6000,
+  "verifiable": 4000,
+  "top3": 0.94975,
+  "methods": {
+    "hybrid": {
+      "recall": 0.77625,
+      "joint": 0.6173333333333333
+    },
+    "compact": {
+      "recall": 0.8435,
+      "joint": 0.654
+    },
+    "nli": {
+      "recall": 0.74825,
+      "joint": 0.617
+    },
+    "reranked": {
+      "recall": 0.87525,
+      "joint": 0.6695
+    }
+  },
+  "rescued": 645,
+  "lost": 137,
+  "delta_ci": [
+    0.11219503517378628,
+    0.14318245909313834
+  ],
+  "joint_delta_ci": [
+    0.0447034974423652,
+    0.06080757840286851
+  ],
+  "accuracy_ci": [
+    0.7067853535980886,
+    0.7315999937588417
+  ]
+}
