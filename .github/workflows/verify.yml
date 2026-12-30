@@ -48,6 +48,7 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8096/ -o /dev/null
           CHROMIUM_PATH="$(command -v google-chrome)" npm run e2e
+          CHROMIUM_PATH="$(command -v google-chrome)" npm run documents
       - name: Verify the release version
         if: startsWith(github.ref, 'refs/tags/v')
         run: |

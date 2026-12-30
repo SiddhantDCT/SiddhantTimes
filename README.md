@@ -1,10 +1,16 @@
 # The Siddhant Times
 
-**An evidence desk that runs in your browser.** Check an English claim, read the retrieved passages and see how the result changes when you edit a detail or remove a source.
+[![Build, inference and browser checks](https://github.com/SiddhantDCT/SiddhantTimes/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/SiddhantDCT/SiddhantTimes/actions/workflows/verify.yml)
+[![Download release](https://img.shields.io/github/v/release/SiddhantDCT/SiddhantTimes?label=offline%20edition)](https://github.com/SiddhantDCT/SiddhantTimes/releases/latest)
 
-[Open the desk](https://siddhantdct.github.io/SiddhantTimes/) · [Try blind review](https://siddhantdct.github.io/SiddhantTimes/#review/85066) · [Offline download](https://github.com/SiddhantDCT/SiddhantTimes/releases/latest/download/SiddhantTimes.zip) · [Inspect 6,000 predictions](https://siddhantdct.github.io/SiddhantTimes/#audit) · [Benchmarks](https://siddhantdct.github.io/SiddhantTimes/#research) · [Reproduce the experiments](docs/experiments.md)
+**Check an English claim against a source you can actually read.** The desk searches historical Wikipedia passages or your own documents, ranks citations and shows how the prediction changes if you remove the evidence. MiniLM inference runs in the browser.
+
+[**Open the desk**](https://siddhantdct.github.io/SiddhantTimes/) · [Check a PDF](https://siddhantdct.github.io/SiddhantTimes/#files) · [Explore the climate study](https://siddhantdct.github.io/SiddhantTimes/#climate) · [Audit 6,000 predictions](https://siddhantdct.github.io/SiddhantTimes/#audit) · [Download offline](https://github.com/SiddhantDCT/SiddhantTimes/releases/latest/download/SiddhantTimes.zip)
 
 [![The Siddhant Times evidence desk with the Apollo 11 example](docs/desk.png)](https://siddhantdct.github.io/SiddhantTimes/)
+
+**Current system** · BM25 and quantized MiniLM retrieval, neural evidence scoring, a pairwise citation ranker and a WebAssembly runtime. The original RoBERTa and LIAR description is obsolete. See [experiments and reproduction](docs/experiments.md) for all reported measurements.
+
 
 ## Try a date change
 
@@ -16,6 +22,13 @@
 The first check downloads roughly 126 MB in full mode or 41 MB with the compact reader. A modern desktop browser with WebAssembly SIMD is recommended. You can explore the archive and benchmark results without loading the transformers.
 
 ![A counterfactual check after changing the Moon landing date](docs/change.png)
+
+## Check a document
+
+1. [Import a text PDF, Markdown or plain text file](https://siddhantdct.github.io/SiddhantTimes/#files). Preview the extracted text and add a publication date if known. A collection holds up to six sources and 360 passages, with a maximum of 12 MB, 64 PDF pages and 160,000 characters per source. Scans need OCR. Tables and multi-column documents can be read out of order.
+2. Optionally [search English Wikipedia](https://siddhantdct.github.io/SiddhantTimes/#wikipedia) and add an introduction. The desk records a revision ID for each imported introduction. Wikipedia extracts may be truncated. A date cutoff excludes these imports and undated files.
+3. Click **Use selected sources**. Ask a question in the form of an English statement. The search is restricted to the checked sources. Open **Read surrounding text** to review a passage in context. A PDF citation includes the physical page number and a file fingerprint.
+4. Test an edit or a passage removal. The worker caches document vectors in memory for repeat searches. Reload the page to clear unsaved files, report history in memory and cached vectors.
 
 ## What improved
 
@@ -37,9 +50,22 @@ The gain over the original selector was **12.70 percentage points** with a paire
 | Frozen NLI on the first search result | 69.93% | 0.689 |
 | Combined evidence reader | **71.92%** | **0.715** |
 
-**Where it fails.** The search pool was selected from benchmark annotations. These are internal Python measurements for a single-passage subset. They cannot establish open-web accuracy. On 1,381 CLIMATE-FEVER claims with five supplied candidate passages each, combined macro F1 dropped to **0.334**. The browser matched 58 of 60 archived Python labels in a separate replay. Scores can vary by runtime. Review the sources before drawing conclusions.
+The search pool was selected from benchmark annotations. These are internal Python measurements for a single-passage subset. The browser matched 58 of 60 archived Python labels in a separate replay. Scores can vary by runtime.
 
-[Classifier metrics](web/data/report.json) · [Citation metrics](web/data/ranking-report.json) · [Transfer results](web/data/transfer.json) · [Browser replay](web/data/replay.json) · [Protocol and limitations](docs/experiments.md)
+[Classifier metrics](web/data/report.json) · [Citation metrics](web/data/ranking-report.json) · [Browser replay](web/data/replay.json) · [Protocol and limitations](docs/experiments.md)
+
+## What happens on unfamiliar claims?
+
+On 1,381 non-disputed CLIMATE-FEVER claims, the general reader scored **0.334 macro F1**. I froze the encoders and trained an 18-feature classification layer with climate labels. In grouped five-fold cross-validation, the adapted reader scored **0.527**. A supervised claim-text baseline scored 0.407. Each claim had five supplied candidate passages. Training excluded cases that shared a normalized evidence sentence with the held-out fold.
+
+[![Compare climate experiments and inspect the errors in the interactive dashboard](docs/climate.png)](https://siddhantdct.github.io/SiddhantTimes/#climate)
+
+**Was it a lucky split?** Across ten five-fold partitions, the adapted model averaged 0.527 macro F1, ranging from 0.517 to 0.535. A smaller feature set using just the NLI reader and its retrieval scores averaged 0.534 and won eight comparisons. The combined model gave the same wrong answer for 338 claims on every repetition. The [interactive study](https://siddhantdct.github.io/SiddhantTimes/#climate) lets you compare each model, fold and error type.
+
+These are supervised experiments on a reused benchmark. The general reader on the desk stays separate. None of these scores estimates accuracy on breaking news, live Wikipedia articles or personal files.
+
+[Transfer results](web/data/transfer.json) · [Fold predictions](web/data/adaptation.json) · [Training code](research/adaptation.py) · [Study design](docs/experiments.md#supervised-climate-adaptation)
+
 
 ## Which mistakes should a person review?
 
@@ -72,7 +98,7 @@ Alternatively, run `docker compose up --build` after restoring the runtime. The 
 
 **Offline edition and extension.** Download the [offline edition](https://github.com/SiddhantDCT/SiddhantTimes/releases/latest) or run `python research/package.py` after restoring the runtime. Extract `dist/SiddhantTimes.zip` and run `python launch.py` there, or load the extracted `desk` directory as an unpacked Manifest V3 extension where browser policy permits. Select text on a page and use the context menu to open the desk. The extension requests only context menu and storage permissions.
 
-**Privacy.** Inference and pasted text stay in the browser. The host receives normal static file requests. Source links navigate to external sites. Saved reports include the text and sources used and are stored unencrypted in the browser's local storage. Other apps on the same web origin can access them. Use a separate offline browser profile for sensitive material. The site does not scrape live news.
+**Privacy.** Files, claims and inference stay in the browser. The host receives static file requests. Only a submitted Wikipedia search sends search terms to Wikipedia. External links open third-party sites. Saved reports and exported JSON include the full extracted text of selected sources used for that check. Notebook entries are stored unencrypted in local storage. Other apps on the same web origin can access them. Removing an input leaves previous reports intact. Use a separate offline browser profile for sensitive material.
 
 ## Optional Python API
 
@@ -101,9 +127,10 @@ npm test
 python -m unittest discover -s tests -v
 npx playwright install chromium
 npm run e2e
+npm run documents
 ~~~
 
-The browser suite exercises both readers, the article and source flows, evidence removal, report export, storage, audit filters and touch layouts from 360 to 1440 pixels. Run `npm run extension` separately after packaging on a browser that supports unpacked extensions.
+The browser suite exercises both readers, the article and source flows, evidence removal, report export, storage, audit filters and touch layouts from 360 to 1440 pixels. The document suite generates a two-page PDF and checks citation provenance, source isolation and permitted network requests. It uses an offline Wikipedia response by default. Set `LIVE_WIKI=1` to test the external API. Run `npm run extension` separately after packaging on a browser that supports unpacked extensions.
 
 ## Project history and credits
 

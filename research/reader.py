@@ -78,6 +78,7 @@ class Reader:
             compact=stacked(xa, self.w),
             combined=stacked(np.column_stack([xa, xb]), self.w["deep"]),
             nli=softmax(b[:, 0], axis=-1),
+            pooled=np.column_stack([xa, xb]),
             features=x,
             logits=a,
             second=b,

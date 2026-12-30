@@ -16,6 +16,12 @@ Extract the whole zip. Choose one launch method.
 
 Check the sample claim. Then choose Test a change and replace 1969 with 1970.
 Explore Benchmarks for recorded results and failure cases. The corpus is fixed.
-Every model is included in the desk folder. Opening links to publishers needs internet.
+Import a text PDF, TXT or Markdown file and choose Use selected sources.
+Inspect page citations and neighboring passages. Scans need OCR before import.
+The climate study compares supervised models across ten partitions of the same data.
+All models and PDF extraction run offline. Only explicit Wikipedia searches
+and external links require internet access. Search terms go to Wikipedia.
+Reload to clear unsaved documents. Saving or exporting a report includes the
+full extracted text used for the check. Saved reports and JSON are unencrypted.
 Use of a shared browser profile exposes saved notebook entries to other users of that profile.
 See desk/licenses/SOURCES.md for attribution and licenses.

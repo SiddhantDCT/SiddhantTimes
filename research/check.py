@@ -117,3 +117,70 @@ for policy in review["policies"].values():
         r["errors"] <= r["joint_errors"] <= r["retained"] for r in policy["curve"]
     )
 print("Verified all selective review curves")
+
+
+def climate_metrics(rows, column):
+    confusion = [[0] * 3 for _ in range(3)]
+    for row in rows:
+        confusion[row[2]][row[column]] += 1
+    total = sum(confusion[i][i] for i in range(3))
+    macro = (
+        sum(
+            2 * confusion[i][i] / (sum(confusion[i]) + sum(r[i] for r in confusion))
+            for i in range(3)
+        )
+        / 3
+    )
+    return confusion, total / len(rows), macro
+
+
+study, transfer = read("adaptation"), read("transfer")
+rows = study["audit"]
+assert len(rows) == study["n"] == transfer["n"]
+assert len(study["folds"]) == len(study["heads"]) == 5
+assert [sum(row[2] == i for row in rows) for i in range(3)] == transfer["counts"]
+group_fold = {}
+for row in rows:
+    fold, group = row[:2]
+    assert len(row) == 7 and all(x in (0, 1, 2) for x in row[2:])
+    assert 0 <= fold < 5 and group_fold.setdefault(group, fold) == fold
+assert set(group_fold) == set(range(study["groups"]))
+for layer in study["heads"]:
+    assert len(layer["coef"]) == len(layer["bias"]) == 3
+    assert all(len(v) == 18 for v in [layer["mean"], layer["scale"], *layer["coef"]])
+    assert all(x > 0 for x in layer["scale"])
+for column, key in enumerate(("frozen", "first", "text", "adapted"), start=3):
+    confusion, accuracy, macro = climate_metrics(rows, column)
+    metrics = study["metrics"][key]
+    assert confusion == metrics["confusion"]
+    assert isclose(accuracy, metrics["accuracy"]) and isclose(macro, metrics["macro"])
+    for i, fold in enumerate(study["folds"]):
+        selected = [r for r in rows if r[0] == i]
+        assert len(selected) == fold["test"]
+        assert fold["train"] + fold["purged"] + fold["test"] == len(rows)
+        assert isclose(climate_metrics(selected, column)[2], fold["macro"][key])
+    if key in ("first", "frozen"):
+        assert (
+            confusion == transfer["nli" if key == "first" else "combined"]["confusion"]
+        )
+print("Verified four climate models and five held-out folds")
+
+repeats = study["repetitions"]
+assert [r["seed"] for r in repeats] == list(range(study["seed"], study["seed"] + 10))
+assert len({tuple(r["held"]) for r in repeats}) == len(repeats)
+assert repeats[0]["held"] == [r[0] for r in rows]
+assert repeats[0]["models"]["both"]["labels"] == [r[6] for r in rows]
+for rep in repeats:
+    assert len(rep["held"]) == len(rows)
+    assert set(rep["held"]) == set(range(5))
+    assert len(rep["train"]) == 5
+    group_fold.clear()
+    for row, fold in zip(rows, rep["held"]):
+        assert group_fold.setdefault(row[1], fold) == fold
+    for key in ("both", "compact", "nli"):
+        variant = rep["models"][key]
+        pred = variant["labels"]
+        assert len(pred) == len(rows) and set(pred) <= {0, 1, 2}
+        paired = [r[:3] + [v] for r, v in zip(rows, pred)]
+        assert isclose(climate_metrics(paired, 3)[2], variant["macro"])
+print("Verified all 30 repeated feature comparisons")
