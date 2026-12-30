@@ -28,6 +28,20 @@ The ranker recovered 645 citations the NLI margin missed and lost 137 it had fou
 - **Sentence selection.** Deduplicate the English CheckThat! 2024 examples by token sequence with priority given to test, then development. Train TF-IDF logistic regression on 22,386 examples. Pick C and the decision threshold on 1,031 development examples. On 318 test examples the check-worthy class scores 0.892 precision, 0.685 recall and 0.775 F1. This prioritizes sentences and cannot resolve pronouns or decompose compound statements.
 - **Browser replay.** The first 20 archived cases per class are replayed in Chromium using the FEVER-only setting. The raw prediction and the first citation each agree with Python on 58 of 60. The largest absolute score difference is 0.327. Tokenization, precision and dynamic quantization across batches can affect the result. The ten manually chosen edit pairs are smoke tests with the separate editorial pack. Eight produced both intended labels.
 
+## Fixed review budgets
+
+[Recompute the curves](../research/review.py) with the Python standard library. Sort the 6,000 saved combined predictions in three ways. The first policy sends low scores to review. The second prioritizes cases where compact and combined predictions disagree. The third prioritizes cases where removing the original NLI lead changed the combined prediction. In the latter two, use lower combined scores first within each group. Break exact score ties by numeric claim ID. No gold labels enter the sort.
+
+| Review policy | Errors among 4,500 retained | Verdict or citation errors among 4,500 | Area under label risk–coverage curve |
+|---|---:|---:|---:|
+| Lowest confidence first | 924 | 1,153 | 0.146 |
+| Reader disagreements first | 1,073 | 1,290 | 0.158 |
+| Changes after removal first | 1,008 | 1,256 | 0.183 |
+
+The table uses a 25% review budget. The last column averages the error fraction across all 6,000 nonempty retained prefixes. Lower values indicate fewer errors across budgets. The [dashboard data](../web/data/review.json) also contains one point per percentage of retained claims. The simulation uses rounded Python outputs and the original NLI removal experiment. It measures the error burden that remains after deferral. It cannot tell us how often a human would fix a deferred error.
+
+The interactive removal test is separate. It repeats retrieval and both scoring stages after excluding each displayed passage in turn. It holds any earlier exclusions fixed. Percentage point changes track the original top class even when another class wins. Warnings can also change the displayed verdict. No stress-test results enter the learned models.
+
 ## Audit files
 
 Each row in [audit.json](../web/data/audit.json) contains the original claim ID, text, gold class and gold passage IDs, then two triplets for the compact and full readers. Each triplet contains the original lead passage ID, three scores and the predicted class after lead removal. Class order is supported, refuted, insufficient evidence. [citations.json](../web/data/citations.json) is aligned by row and lists the reranked passage IDs. IDs index [passages.json](../web/data/passages.json). The browser worker never loads the audit or citation answer files.
@@ -46,6 +60,7 @@ python research/data.py
 python research/citations.py
 python research/triage.py
 python research/transfer.py
+python research/review.py
 python research/check.py
 ~~~
 
@@ -54,7 +69,7 @@ For a complete rebuild, install the same dependencies and run this sequence in a
 ~~~sh
 python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
 export OPENBLAS_NUM_THREADS=1
-for stage in data embed retrieve train evaluate export second combine citations triage transfer runtime
+for stage in data embed retrieve train evaluate export second combine citations triage transfer review runtime
 do
   python research/$stage.py || exit 1
 done

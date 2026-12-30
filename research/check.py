@@ -6,6 +6,8 @@ from collections import Counter
 from math import isclose
 from pathlib import Path
 
+from review import experiment
+
 web = Path(__file__).resolve().parents[1] / "web"
 
 
@@ -99,3 +101,19 @@ assert replay["citationAgreement"] == sum(
     r["pythonCitation"] == r["browserCitation"] for r in replay["rows"]
 )
 print("Citation, classification and transfer reports verified")
+
+# Validate every simulated review budget against the archived decisions.
+
+review = read("review")
+assert review == experiment()
+for policy in review["policies"].values():
+    assert len(policy["curve"]) == 100
+    last = policy["curve"][-1]
+    assert (
+        last["errors"] == review["errors"]
+        and last["joint_errors"] == review["joint_errors"]
+    )
+    assert all(
+        r["errors"] <= r["joint_errors"] <= r["retained"] for r in policy["curve"]
+    )
+print("Verified all selective review curves")

@@ -95,3 +95,51 @@ test('The extension passes only selected text in a single-use storage entry', as
   await events.selection({ menuItemId: 'check', selectionText: 'another selection' })
   assert.deepEqual(Object.values(stored), [text])
 })
+
+import { mentions, replaceYear, timeline } from '../web/years.js'
+import { reviewChoice } from '../web/review.js'
+import { sensitivity } from '../web/report.js'
+
+test('Date inspection keeps event context, ignores currency and escapes local excerpts', () => {
+  const text = 'In the 1960s, production rose to $1950. From 1995 it cost £2000.'
+  assert.deepEqual(
+    mentions(text).map((x) => x.value),
+    ['1960s', '1995'],
+  )
+  assert.equal(replaceYear('Arrived in 1970.', '1969'), 'Arrived in 1969.')
+  assert.equal(replaceYear('Between 1980 and 1984', '1999'), 'Between 1980 and 1984')
+  const markup = timeline('Industrial growth began in the 1970s.', [
+    { p: ['<img>', '<script>1970s</script> and 1960s'] },
+  ])
+  assert.ok(!markup.includes('<script>') && !markup.includes('<img>'))
+  assert.ok(markup.indexOf('1960s') < markup.indexOf('1970s'))
+  assert.match(markup, /Try 1960s/)
+})
+test('Blind practice samples the chosen group and excludes the current case', () => {
+  const rows = JSON.parse(readFileSync('web/data/audit.json', 'utf8'))
+  const id = reviewChoice(rows, 'disagree', null, () => 0)
+  const a = rows.find((x) => x[0] === id)
+  const best = (p) => p.indexOf(Math.max(...p))
+  assert.notEqual(best(a[5]), best(a[8]))
+  assert.notEqual(
+    reviewChoice(rows, 'disagree', id, () => 0),
+    id,
+  )
+  assert.equal(reviewChoice([a], 'all', id), null)
+})
+test('Evidence removal handles an empty candidate set and compares the original class', () => {
+  const html = sensitivity({
+    probability: [0.92, 0.06, 0.02],
+    hits: [
+      { id: 1, p: ['A'] },
+      { id: 2, p: ['B'] },
+    ],
+    trials: [
+      { omitted: 1, result: { probability: [0.31, 0.64, 0.05] } },
+      { omitted: 2, result: { hits: [] } },
+    ],
+  })
+  assert.match(html, /2 of 2/)
+  assert.match(html, /-61.0 pp/)
+  assert.match(html, /No close passage/)
+})

@@ -2,15 +2,15 @@
 
 **An evidence desk that runs in your browser.** Check an English claim, read the retrieved passages and see how the result changes when you edit a detail or remove a source.
 
-[Open the desk](https://siddhantdct.github.io/SiddhantTimes/) · [Inspect 6,000 predictions](https://siddhantdct.github.io/SiddhantTimes/#audit) · [Benchmarks](https://siddhantdct.github.io/SiddhantTimes/#research) · [Reproduce the experiments](docs/experiments.md)
+[Open the desk](https://siddhantdct.github.io/SiddhantTimes/) · [Try blind review](https://siddhantdct.github.io/SiddhantTimes/#review/85066) · [Offline download](https://github.com/SiddhantDCT/SiddhantTimes/releases/latest/download/SiddhantTimes.zip) · [Inspect 6,000 predictions](https://siddhantdct.github.io/SiddhantTimes/#audit) · [Benchmarks](https://siddhantdct.github.io/SiddhantTimes/#research) · [Reproduce the experiments](docs/experiments.md)
 
 [![The Siddhant Times evidence desk with the Apollo 11 example](docs/desk.png)](https://siddhantdct.github.io/SiddhantTimes/)
 
-## Try a one-word edit
+## Try a date change
 
 1. Run the opening claim about Apollo 11. Compare the dates in the linked NASA summaries.
 2. Choose **Test a change** and replace **1969** with **1970**. Inspect the score changes and both versions of the claim.
-3. Remove the first citation. The reader searches again and admits a replacement. Check whether the remaining sources justify the verdict.
+3. Choose **Test each passage**. The desk removes one passage at a time and searches again. Inspect a trial, compare the two readers and open **Dates in context** to see which event each year describes.
 4. Open **Benchmarks**, click an error in the confusion matrix and replay a real failure from the test set.
 
 The first check downloads roughly 126 MB in full mode or 41 MB with the compact reader. A modern desktop browser with WebAssembly SIMD is recommended. You can explore the archive and benchmark results without loading the transformers.
@@ -41,6 +41,14 @@ The gain over the original selector was **12.70 percentage points** with a paire
 
 [Classifier metrics](web/data/report.json) · [Citation metrics](web/data/ranking-report.json) · [Transfer results](web/data/transfer.json) · [Browser replay](web/data/replay.json) · [Protocol and limitations](docs/experiments.md)
 
+## Which mistakes should a person review?
+
+[Try a case](https://siddhantdct.github.io/SiddhantTimes/#review/85066) before looking at either answer. Read three passages, choose a label and compare it with the model and the recorded annotation. Use **Readers disagree** or **Sensitive to removal** to practice difficult cases. Challenge links contain only a public FEVER ID.
+
+The [benchmark dashboard](https://siddhantdct.github.io/SiddhantTimes/#research) lets you assign a fixed review budget. Sending the 1,500 lowest-confidence predictions to a reviewer left **924 errors in the remaining 4,500 predictions**. Prioritizing disagreements left 1,073. Prioritizing changes after evidence removal left 1,008. These numbers describe an offline simulation. Human review outcomes have not been measured.
+
+[![Review budget and error versus coverage curves](docs/review.png)](https://siddhantdct.github.io/SiddhantTimes/#research)
+
 ## How it works
 
 - **Article selection.** Paste an article and choose up to eight sentences. A TF-IDF classifier trained on English CheckThat! examples prioritizes check-worthy sentences. It achieved 0.775 positive-class F1 on 318 test examples.
@@ -62,7 +70,7 @@ python launch.py
 
 Alternatively, run `docker compose up --build` after restoring the runtime. The read-only container serves the app with unprivileged Nginx at http://127.0.0.1:8096. Stop any other server on that port first. GitHub Pages serves the static build from the `gh-pages` branch.
 
-**Offline edition and extension.** Run `python research/package.py` after restoring the runtime. Extract `dist/SiddhantTimes.zip` and run `python launch.py` there, or load the extracted `desk` directory as an unpacked Manifest V3 extension where browser policy permits. Select text on a page and use the context menu to open the desk. The extension requests only context menu and storage permissions.
+**Offline edition and extension.** Download the [offline edition](https://github.com/SiddhantDCT/SiddhantTimes/releases/latest) or run `python research/package.py` after restoring the runtime. Extract `dist/SiddhantTimes.zip` and run `python launch.py` there, or load the extracted `desk` directory as an unpacked Manifest V3 extension where browser policy permits. Select text on a page and use the context menu to open the desk. The extension requests only context menu and storage permissions.
 
 **Privacy.** Inference and pasted text stay in the browser. The host receives normal static file requests. Source links navigate to external sites. Saved reports include the text and sources used and are stored unencrypted in the browser's local storage. Other apps on the same web origin can access them. Use a separate offline browser profile for sensitive material. The site does not scrape live news.
 
