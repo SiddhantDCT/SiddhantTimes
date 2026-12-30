@@ -4,6 +4,5 @@ node_modules/
 __pycache__/
 .pytest_cache/
 web/runtime/
-web/data/
 *.pyc
 dist/

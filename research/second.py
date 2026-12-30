@@ -4,23 +4,7 @@ import numpy as np
 import onnxruntime as ort
 import json, time
 from tokenizers import Tokenizer
-from data import CACHE, OUT, fetch, FILES
-
-URL = "https://huggingface.co/cross-encoder/nli-MiniLM2-L6-H768/resolve/b95119ce93d3e065de6214e38cd4a97b0f2f2c6d/"
-FILES.update(
-    {
-        "nli.onnx": (
-            URL + "onnx/model_quint8_avx2.onnx",
-            "44391a5241a62e0083c1a8899a71e69a092b95aea5ba89e14062925468eceac7",
-        ),
-        "nli.json": (
-            URL + "tokenizer.json",
-            "82139106e603ee4e1d5bc99d056ccbed5a92bc24848b1b5a7137c26e00d0dbf6",
-        ),
-    }
-)
-from scipy.special import softmax
-from sklearn.linear_model import LogisticRegression
+from data import CACHE, fetch
 
 
 def infer():

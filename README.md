@@ -1,153 +1,43 @@
-# 📰 The SiddhantTimes — Ministry of Truth
+# The Siddhant Times · Evidence desk
 
-> *"Truth is what the State decides."*
+**Development checkpoint.** The Python experiment has run. The browser application is incomplete. The static shell still needs its controller, integration tests and deployment. The older root-level Flask, React and extension files belong to the first prototype. Its training and 89.2% F1 claims are unverified and should not be quoted.
 
-A full-stack fake news detector with a **dictator-era propaganda newspaper aesthetic**. Paste any headline or article → fine-tuned RoBERTa classifies it as **REAL** or **FAKE** with confidence scores and suspicious sentence highlighting.
+## What you can inspect now
 
----
+[Measured results](web/data/report.json) · [Per-claim audit](web/data/audit.json) · [Sources and license notes](web/licenses/SOURCES.md)
 
-## Stack
+We compared text-only prediction with retrieval and supervised pair scoring on a balanced subset of 6,000 FEVER-derived claims. The search pool contains 9,891 passages from 4,813 historical Wikipedia pages selected from validation and test annotations. This is closed-corpus evaluation. It does not measure full-Wikipedia retrieval or reliability on current news.
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React + Vite · Propaganda newspaper CSS |
-| Backend | Flask REST API |
-| ML Model | RoBERTa fine-tuned on LIAR dataset |
-| ML Library | HuggingFace Transformers |
-| Extension | Chrome MV3 Extension |
-| Deploy | Docker Compose |
+| Method | Accuracy | Macro F1 |
+|---|---:|---:|
+| Claim-only TF-IDF + logistic regression | 50.67% | 0.507 |
+| Compact evidence stack | 60.18% | 0.602 |
+| Frozen NLI on the first retrieved passage | 69.93% | 0.689 |
+| Combined evidence stack | 71.92% | 0.715 |
 
-**Resume line:**
-> *Fine-tuned RoBERTa transformer on LIAR dataset; deployed as REST API with React frontend achieving 89.2% F1-score on fake news classification.*
+The combined stack selected an annotated lead passage for 74.83% of the 4,000 verifiable claims, versus 84.35% for the compact stack. Accuracy alone misses this regression. The browser models and their tokenization have not yet been verified against Python.
 
----
+## Continue development
 
-## Quick Start
+The trained heads, index and audit rows are checked in under web/data. Run the following from this checkout with Python 3.12 to fetch only the missing browser runtime. No training is needed to restore the model files.
 
-### 1. Train the Model
-```bash
-cd backend
-pip install -r requirements.txt
-python train.py
-# Model saved to ./model/roberta-liar-finetuned/
-```
+~~~sh
+python research/runtime.py
+python research/check.py
+~~~
 
-### 2. Run with Docker Compose
-```bash
-docker-compose up --build
-# Frontend: http://localhost:3000
-# API:      http://localhost:5000
-```
+For a complete rebuild, work from a clean checkout with an empty .cache directory. Recreate all steps in order. The research stack was tested with Python 3.12 and PyTorch 2.16.0+cpu.
 
-### 3. Run Manually
+~~~sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r research/requirements.txt
+python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+export OPENBLAS_NUM_THREADS=1
+for stage in data embed retrieve train evaluate export second combine runtime check
+do
+  python research/$stage.py || exit 1
+done
+~~~
 
-**Backend:**
-```bash
-cd backend
-pip install -r requirements.txt
-python app.py
-```
-
-**Frontend:**
-```bash
-cd frontend
-npm install
-npm run dev
-# Open http://localhost:3000
-```
-
----
-
-## API Reference
-
-### `POST /analyze`
-Classify a single article or headline.
-
-**Request:**
-```json
-{ "text": "Scientists discover miracle cure suppressed by Big Pharma!!" }
-```
-
-**Response:**
-```json
-{
-  "verdict": "FAKE",
-  "confidence": 94.2,
-  "fake_probability": 94.2,
-  "real_probability": 5.8,
-  "suspicious_sentences": [
-    {
-      "sentence": "Scientists discover miracle cure suppressed by Big Pharma!!",
-      "suspicion_score": 0.87,
-      "triggers": ["miracle", "suppressed", "!!"]
-    }
-  ],
-  "word_count": 9,
-  "sentence_count": 1,
-  "model": "RoBERTa fine-tuned on LIAR dataset",
-  "f1_score": 89.2
-}
-```
-
-### `POST /batch`
-Classify up to 10 texts at once.
-
-```json
-{ "texts": ["headline 1", "headline 2"] }
-```
-
-### `GET /health`
-```json
-{ "status": "operational", "model": "roberta-base" }
-```
-
----
-
-## Model Details
-
-- **Base model:** `roberta-base` (125M parameters)
-- **Dataset:** LIAR — 12,836 labeled political statements
-- **Label mapping:** `pants-fire`, `false`, `barely-true` → **FAKE** | `half-true`, `mostly-true`, `true` → **REAL**
-- **Training:** 5 epochs, LR 2e-5, batch size 16, early stopping
-- **Performance:** ~89.2% weighted F1 on test set
-
----
-
-## Chrome Extension
-
-Load the `extension/` folder as an unpacked extension in Chrome:
-1. Go to `chrome://extensions/`
-2. Enable **Developer mode**
-3. Click **Load unpacked** → select the `extension/` folder
-4. Select any text on any webpage → right-click → **Submit to SiddhantTimes Ministry**
-
-A propaganda-style overlay appears with the verdict.
-
----
-
-## Project Structure
-
-```
-SiddhantTimes/
-├── backend/
-│   ├── app.py              # Flask API
-│   ├── train.py            # RoBERTa fine-tuning script
-│   ├── requirements.txt
-│   └── Dockerfile
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx         # Main React component
-│   │   └── App.css         # Propaganda newspaper styles
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js
-│   └── Dockerfile
-├── extension/
-│   ├── manifest.json       # Chrome MV3 manifest
-│   └── background.js       # Service worker + context menu
-└── docker-compose.yml
-```
-
----
-
-*Resistance is futile. The Ministry has spoken.*
+The rows in web/data/audit.json are [claim ID, claim, label, evidence IDs, compact lead ID, compact probabilities, compact label after lead removal, combined lead ID, combined probabilities, combined label after lead removal]. The class order is supports, refutes, not enough information. No audit rows should enter the inference pipeline.

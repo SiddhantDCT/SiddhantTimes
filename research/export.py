@@ -2,9 +2,7 @@
 
 import json
 import shutil
-import numpy as np
 from data import CACHE, OUT, ROOT, fetch
-from embed import quantize
 
 
 def deploy_encoder():
@@ -18,6 +16,9 @@ def deploy_encoder():
 
 
 if __name__ == "__main__":
+    import numpy as np
+    from embed import quantize
+
     deploy_encoder()
     passages = json.loads((CACHE / "eval.json").read_text())["passages"]
     (OUT / "passages.json").write_text(
