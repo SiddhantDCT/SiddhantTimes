@@ -2,6 +2,7 @@ name: Verify and publish
 on:
   push:
     branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
 
@@ -47,6 +48,12 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8096/ -o /dev/null
           CHROMIUM_PATH="$(command -v google-chrome)" npm run e2e
+      - name: Verify the release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          test "v$(node -p "require('./extension/manifest.json').version")" = "$GITHUB_REF_NAME"
+          test -f "docs/releases/$GITHUB_REF_NAME.md"
       - name: Bundle the offline edition
         run: python research/package.py
       - name: Verify unpacked extension in a fresh Chromium profile
@@ -93,3 +100,28 @@ jobs:
       - name: Publish verified site
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: SiddhantTimes-offline
+      - name: Publish the tested ZIP and its SHA-256 checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s SiddhantTimes.zip
+          unzip -tq SiddhantTimes.zip
+          sha256sum SiddhantTimes.zip > SHA256SUMS
+          gh api "repos/$GITHUB_REPOSITORY/contents/docs/releases/$GITHUB_REF_NAME.md?ref=$GITHUB_SHA" --jq .content | base64 -d > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" SiddhantTimes.zip SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "SiddhantTimes $GITHUB_REF_NAME · Evidence desk" --notes-file notes.md
